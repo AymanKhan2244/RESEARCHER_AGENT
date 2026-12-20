@@ -1,11 +1,11 @@
-# pyrefly: ignore [missing-import]
+from typing import Optional, Literal
 from fastapi import FastAPI
-# pyrefly: ignore [missing-import]
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from workflow import * 
+from pydantic import BaseModel, Field
+from workflow import graph
 from dotenv import load_dotenv
 import database
+import re
 
 load_dotenv()
 #app is the 
@@ -22,6 +22,12 @@ app.add_middleware(
 class Query(BaseModel):
     message: str
     chat_id: str
+    analysis_mode: Literal["deep_research", "market_trends", "ai_news"] = "deep_research"
+    depth: Literal["concise", "standard", "deep"] = "standard"
+    point_count: int = Field(default=5, ge=3, le=7)
+    time_range: Literal["day", "week", "month", "year", "all"] = "all"
+    include_images: bool = True
+    focus_area: Optional[str] = None
 
 class RenameChat(BaseModel):
     title: str
@@ -55,11 +61,17 @@ def chat(query: Query):
 
     response = graph.invoke({
         "query": query.message,
-        "messages": query.message
+        "messages": query.message,
+        "analysis_mode": query.analysis_mode,
+        "depth": query.depth,
+        "point_count": query.point_count,
+        "time_range": query.time_range,
+        "include_images": query.include_images,
+        "focus_area": query.focus_area or "",
     })
 
     # The guardrail node sets state["response"] when it blocks a query;
-    # otherwise the pipeline flows through llm → tools → final_llm.
+    # otherwise the pipeline flows through llm -> tools -> final_llm.
     is_guardrail = bool(response.get("response"))
 
     if is_guardrail:
@@ -70,12 +82,12 @@ def chat(query: Query):
         except Exception:
             final_message = str(response)
 
-    import re
     final_message = re.sub(r'<think>.*?</think>', '', final_message, flags=re.DOTALL).strip()
 
     database.add_message(query.chat_id, "assistant", final_message)
 
     return {
         "response": final_message,
-        "is_guardrail": is_guardrail
+        "is_guardrail": is_guardrail,
+        "analysis_mode": query.analysis_mode,
     }

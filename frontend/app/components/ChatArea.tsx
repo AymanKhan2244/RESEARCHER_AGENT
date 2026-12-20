@@ -1,7 +1,7 @@
 "use client";
 
 /* ─────────────────────────────────────────
-   Chat Area — message list + empty state
+   Chat Area — Editorial Reading Canvas
 ───────────────────────────────────────── */
 
 import { useEffect, useRef } from "react";
@@ -11,94 +11,79 @@ import UserMessage from "./UserMessage";
 import AssistantCard from "./AssistantCard";
 import ResearchingLoader from "./ResearchingLoader";
 
-export default function ChatArea({
-  onSuggestion,
-}: {
-  onSuggestion: (q: string) => void;
-}) {
+export default function ChatArea() {
   const { currentChat, loading, initialLoading } = useChatContext();
-  const containerRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
-  /* Auto-scroll to bottom when messages change */
   useEffect(() => {
-    if (containerRef.current) {
-      containerRef.current.scrollTop = containerRef.current.scrollHeight;
+    if (scrollRef.current && loading) {
+      scrollRef.current.scrollTo({
+        top: scrollRef.current.scrollHeight,
+        behavior: "smooth",
+      });
     }
-  }, [currentChat?.messages.length, loading]);
+  }, [loading, currentChat?.messages.length]);
 
-  /* Initial loading state */
   if (initialLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="flex flex-col items-center gap-space-md">
-          <div className="flex gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-primary typing-dot" />
-            <span className="w-2.5 h-2.5 rounded-full bg-primary typing-dot" />
-            <span className="w-2.5 h-2.5 rounded-full bg-primary typing-dot" />
+      <div className="flex-1 flex items-center justify-center bg-[var(--bg-canvas)]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-primary)] dot-pulse" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-primary)] dot-pulse" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-primary)] dot-pulse" />
           </div>
-          <span className="font-label-sm text-label-sm text-outline">
-            Loading sessions…
+          <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--ink-faint)]">
+            Initializing Meridian Desk
           </span>
         </div>
       </div>
     );
   }
 
-  if (!currentChat) return null;
-
-  /* Empty state */
-  if (currentChat.messages.length === 0) {
-    return <EmptyHero onSuggestion={onSuggestion} />;
+  if (!currentChat || currentChat.messages.length === 0) {
+    return <EmptyHero />;
   }
 
-  /* Message list */
+  const messages = currentChat.messages;
+
   return (
     <div
-      ref={containerRef}
-      className="flex-1 overflow-y-auto pb-32 pt-space-lg scrollbar-thin"
+      ref={scrollRef}
+      className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-10 py-7 sm:py-9 scrollbar-thin canvas-texture print-canvas"
       role="log"
-      aria-label="Chat messages"
+      aria-label="Research dossier stream"
       aria-live="polite"
     >
-      <div className="flex flex-col gap-space-xl w-full max-w-6xl mx-auto">
-        {/* Chat header */}
-        <div className="w-full flex flex-col xl:flex-row xl:items-center justify-between gap-space-md py-space-md mb-space-sm">
-          <div className="flex flex-col gap-space-xs">
-            <div className="flex items-center gap-2 text-outline">
-              <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
-                Investigations
-              </span>
-              <span className="material-symbols-outlined text-[14px]">
-                chevron_right
-              </span>
-              <span className="font-label-sm text-label-sm text-on-surface-variant truncate">
-                Session #{currentChat.id.substring(0, 6).toUpperCase()}
-              </span>
-            </div>
-            <h1 className="font-headline-md text-headline-md text-primary tracking-tight">
-              {currentChat.title}
-            </h1>
-          </div>
-          <div className="flex flex-wrap items-center gap-space-sm">
-            <div className="flex items-center gap-2 px-space-sm py-1.5 rounded-full bg-surface-container-low/80 backdrop-blur-md shadow-sm">
-              <span className="material-symbols-outlined text-[14px] text-secondary">
-                forum
-              </span>
-              <span className="font-label-sm text-label-sm text-on-surface">
-                {currentChat.messages.length} messages
-              </span>
-            </div>
-          </div>
-        </div>
+      <div className="w-full max-w-[780px] mx-auto flex flex-col gap-6 pb-8">
+        {messages.map((msg, i) => {
+          if (msg.role === "user") {
+            return (
+              <div
+                key={msg.id}
+                className={i > 0 ? "pt-6 border-t border-[var(--border-subtle)]" : ""}
+              >
+                <UserMessage content={msg.content} analysisMode={msg.analysisMode} />
+              </div>
+            );
+          }
 
-        {/* Messages */}
-        {currentChat.messages.map((msg) =>
-          msg.role === "user" ? (
-            <UserMessage key={msg.id} content={msg.content} />
-          ) : (
-            <AssistantCard key={msg.id} content={msg.content} />
-          )
-        )}
+          // Find preceding user query for contextual follow-ups
+          const prevUser = i > 0 && messages[i - 1].role === "user" ? messages[i - 1].content : undefined;
+          const isLatest = i === messages.length - 1;
+
+          return (
+            <AssistantCard
+              key={msg.id}
+              id={msg.id}
+              content={msg.content}
+              analysisMode={msg.analysisMode}
+              isGuardrail={msg.isGuardrail}
+              sourceQuery={prevUser}
+              isLatest={isLatest}
+            />
+          );
+        })}
 
         {loading && <ResearchingLoader />}
       </div>

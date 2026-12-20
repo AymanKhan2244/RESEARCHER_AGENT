@@ -9,7 +9,7 @@ load_dotenv()
 
 llm = ChatGroq(
     model="openai/gpt-oss-120b",
-    max_tokens=1024
+    max_tokens=4096
 )
 
 

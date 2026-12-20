@@ -1,12 +1,11 @@
 /* ─────────────────────────────────────────
-   API Client — Researcher AI Agent
+   API Client — Meridian Research Intelligence
 ───────────────────────────────────────── */
 
 import { API_BASE } from "./constants";
 import { generateId } from "./utils";
-import type { Chat, ApiChatResponse } from "./types";
+import type { Chat, ApiChatResponse, ResearchConfig } from "./types";
 
-/** Normalise a backend chat payload — adds client-side IDs to messages. */
 function normaliseChat(raw: Record<string, unknown>): Chat {
   const messages = Array.isArray(raw.messages) ? raw.messages : [];
   return {
@@ -21,7 +20,6 @@ function normaliseChat(raw: Record<string, unknown>): Chat {
   };
 }
 
-/** Fetch all chats from the backend. */
 export async function fetchChats(): Promise<Chat[]> {
   const res = await fetch(`${API_BASE}/chats`);
   if (!res.ok) throw new Error(`Failed to fetch chats: ${res.status}`);
@@ -29,20 +27,17 @@ export async function fetchChats(): Promise<Chat[]> {
   return data.map(normaliseChat);
 }
 
-/** Create a new empty chat. */
 export async function createChat(): Promise<Chat> {
   const res = await fetch(`${API_BASE}/chats`, { method: "POST" });
   if (!res.ok) throw new Error(`Failed to create chat: ${res.status}`);
   return normaliseChat(await res.json());
 }
 
-/** Delete a chat by ID. */
 export async function deleteChat(id: string): Promise<void> {
   const res = await fetch(`${API_BASE}/chats/${id}`, { method: "DELETE" });
   if (!res.ok) throw new Error(`Failed to delete chat: ${res.status}`);
 }
 
-/** Rename a chat. */
 export async function renameChat(id: string, title: string): Promise<void> {
   const res = await fetch(`${API_BASE}/chats/${id}`, {
     method: "PUT",
@@ -52,16 +47,25 @@ export async function renameChat(id: string, title: string): Promise<void> {
   if (!res.ok) throw new Error(`Failed to rename chat: ${res.status}`);
 }
 
-/** Send a message and get the AI response. Supports AbortController. */
 export async function sendMessage(
   chatId: string,
   message: string,
+  config: ResearchConfig,
   signal?: AbortSignal
 ): Promise<ApiChatResponse> {
   const res = await fetch(`${API_BASE}/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message, chat_id: chatId }),
+    body: JSON.stringify({
+      message,
+      chat_id: chatId,
+      analysis_mode: config.analysisMode,
+      depth: config.depth,
+      point_count: config.pointCount,
+      time_range: config.timeRange,
+      include_images: config.includeImages,
+      focus_area: config.focusArea.trim() || undefined,
+    }),
     signal,
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);

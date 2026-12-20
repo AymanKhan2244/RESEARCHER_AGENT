@@ -1,29 +1,44 @@
 "use client";
 
 /* ─────────────────────────────────────────
-   User Message — right-aligned query card
+   User Message — Editorial Research Prompt
+   Header (no generic chat bubbles)
 ───────────────────────────────────────── */
 
-export default function UserMessage({ content }: { content: string }) {
+import { MODE_MAP } from "../lib/constants";
+import type { AnalysisMode } from "../lib/types";
+
+export default function UserMessage({
+  content,
+  analysisMode,
+}: {
+  content: string;
+  analysisMode?: AnalysisMode;
+}) {
+  const modeMeta = analysisMode ? MODE_MAP[analysisMode] : null;
+
   return (
-    <div className="flex justify-end w-full pl-8 md:pl-24 animate-slide-up mb-6">
-      <div className="relative max-w-2xl group">
-        {/* Gradient border glow */}
-        <div className="absolute -inset-0.5 bg-gradient-to-r from-primary-container/30 to-tertiary-container/30 rounded-2xl blur-sm group-hover:blur opacity-75 transition duration-500" />
-        <div className="relative flex flex-col gap-space-xs p-space-lg rounded-2xl bg-surface-container-high/90 backdrop-blur-xl shadow-xl">
-          <div className="flex items-center gap-4">
-            <span className="font-label-sm text-label-sm text-secondary uppercase tracking-widest flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[14px]">
-                psychology
-              </span>
-              Query
+    <div className="pt-2 pb-1 animate-rise">
+      <div className="flex items-center gap-2 mb-1.5">
+        <span className="font-mono text-[10px] uppercase tracking-[0.12em] font-medium text-[var(--ink-faint)]">
+          Research Brief
+        </span>
+        {modeMeta && (
+          <>
+            <span className="text-[var(--border-strong)]">·</span>
+            <span
+              className="font-mono text-[10px] uppercase tracking-[0.08em] font-medium"
+              style={{ color: modeMeta.colorVar }}
+            >
+              {modeMeta.deskName}
             </span>
-          </div>
-          <p className="font-body-lg text-body-lg text-on-background leading-relaxed whitespace-pre-wrap">
-            {content}
-          </p>
-        </div>
+          </>
+        )}
       </div>
+
+      <h2 className="font-serif text-[23px] sm:text-[26px] font-normal leading-[1.24] tracking-[-0.02em] text-[var(--ink-primary)]">
+        {content}
+      </h2>
     </div>
   );
 }

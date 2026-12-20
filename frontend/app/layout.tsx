@@ -1,32 +1,46 @@
 import type { Metadata } from "next";
-import { Inter, Outfit } from "next/font/google";
+import { Inter, Newsreader, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-/* ── Optimised font loading via next/font ── */
 const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-sans",
   display: "swap",
 });
 
-const outfit = Outfit({
+const newsreader = Newsreader({
   subsets: ["latin"],
-  variable: "--font-outfit",
+  variable: "--font-serif",
+  display: "swap",
+  style: ["normal", "italic"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Researcher AI Agent",
+  title: "Meridian — Autonomous Research & Intelligence Desk",
   description:
-    "An AI-powered research agent that synthesizes the web into premium executive summaries — powered by LangGraph, Tavily, and LLMs.",
-  keywords: [
-    "AI research",
-    "web synthesis",
-    "LangGraph",
-    "Tavily",
-    "research agent",
-  ],
+    "Editorial-grade autonomous web research, real-time AI news briefings, and market trend intelligence powered by LangGraph, Tavily, and NeMo Guardrails.",
 };
+
+const themeInitScript = `
+(function() {
+  try {
+    var stored = localStorage.getItem('meridian-theme');
+    var theme = (stored === 'dark' || stored === 'light') ? stored : 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+    if (theme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  } catch (e) {}
+})();
+`;
 
 export default function RootLayout({
   children,
@@ -34,15 +48,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`dark ${inter.variable} ${outfit.variable}`}>
+    <html
+      lang="en"
+      data-theme="light"
+      suppressHydrationWarning
+      className={`${inter.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
+    >
       <head>
-        {/* Material Symbols — can't be loaded via next/font */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
-          rel="stylesheet"
-        />
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="bg-surface text-on-surface min-h-screen antialiased">
+      <body className="antialiased selection:bg-[var(--accent-soft)] selection:text-[var(--ink-primary)]">
         {children}
       </body>
     </html>

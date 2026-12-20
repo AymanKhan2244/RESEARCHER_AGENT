@@ -1,29 +1,25 @@
 "use client";
 
 /* ─────────────────────────────────────────
-   Copy Toast — brief success notification
+   Toast — Subtle Status Confirmation
 ───────────────────────────────────────── */
 
 import { useChatContext } from "../context/ChatContext";
+import { CheckIcon } from "./Icons";
 
 export default function CopyToast() {
   const { toastMsg } = useChatContext();
-
   if (!toastMsg) return null;
 
   return (
     <div
-      className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 animate-slide-up"
+      className="fixed bottom-5 right-5 z-[60] animate-rise no-print"
       role="status"
       aria-live="polite"
     >
-      <div className="flex items-center gap-space-sm px-space-md py-space-sm rounded-full bg-surface-container-highest/95 backdrop-blur-xl border border-white/10 shadow-2xl">
-        <span className="material-symbols-outlined text-secondary text-[18px]">
-          check_circle
-        </span>
-        <span className="font-label-md text-label-md text-on-surface">
-          {toastMsg}
-        </span>
+      <div className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] shadow-popover text-[12px] font-medium">
+        <CheckIcon size={13} />
+        <span>{toastMsg}</span>
       </div>
     </div>
   );
