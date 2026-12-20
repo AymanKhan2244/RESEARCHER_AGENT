@@ -1,5 +1,5 @@
 /* ─────────────────────────────────────────
-   Types — Meridian Research Intelligence
+   Types — AETHER Research Mission Control
 ───────────────────────────────────────── */
 
 export type AnalysisMode = "deep_research" | "market_trends" | "ai_news";
@@ -8,9 +8,25 @@ export type ResearchDepth = "concise" | "standard" | "deep";
 
 export type TimeRange = "day" | "week" | "month" | "year" | "all";
 
-export type ThemeMode = "light" | "dark";
-
 export type BackendStatus = "checking" | "online" | "offline";
+
+export type SourceCitation = {
+  title: string;
+  url: string;
+  domain: string;
+  snippet?: string;
+};
+
+export type BackendInfo = {
+  url: string;
+  status: BackendStatus;
+  version: "v2" | "v1-legacy" | "unknown";
+  supportsModes: boolean;
+  supportsSources: boolean;
+  model?: string;
+  latencyMs?: number;
+  error?: string;
+};
 
 export type ResearchConfig = {
   analysisMode: AnalysisMode;
@@ -27,6 +43,8 @@ export type Message = {
   content: string;
   analysisMode?: AnalysisMode;
   isGuardrail?: boolean;
+  sources?: SourceCitation[];
+  images?: string[];
   createdAt?: number;
 };
 
@@ -41,6 +59,8 @@ export type ApiChatResponse = {
   response: string;
   is_guardrail?: boolean;
   analysis_mode?: AnalysisMode;
+  sources?: SourceCitation[];
+  images?: string[];
 };
 
 export type LightboxImage = {

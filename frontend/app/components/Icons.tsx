@@ -12,7 +12,7 @@ function Base({ size = 16, children, className = "", ...rest }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.65}
+      strokeWidth={1.7}
       strokeLinecap="round"
       strokeLinejoin="round"
       className={`shrink-0 ${className}`}
@@ -24,31 +24,19 @@ function Base({ size = 16, children, className = "", ...rest }: IconProps) {
   );
 }
 
-/** Custom geometric Meridian brand mark */
-export function MeridianMark({ size = 18, className = "" }: { size?: number; className?: string }) {
+/** Custom Aether hexagonal orbital prism logo */
+export function AetherMark({ size = 20, className = "" }: { size?: number; className?: string }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      className={`shrink-0 ${className}`}
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="9.25" stroke="currentColor" strokeWidth="1.6" />
-      <ellipse cx="12" cy="12" rx="4.2" ry="9.25" stroke="currentColor" strokeWidth="1.4" />
-      <line x1="2.75" y1="12" x2="21.25" y2="12" stroke="currentColor" strokeWidth="1.4" />
-      <circle cx="12" cy="12" r="1.8" fill="currentColor" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
+      <polygon
+        points="12 2 20.66 7 20.66 17 12 22 3.34 17 3.34 7"
+        stroke="currentColor"
+        strokeWidth="1.65"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="12" r="3" fill="currentColor" />
+      <path d="M12 2v7M20.66 7l-6.06 3.5M20.66 17l-6.06-3.5M12 22v-7M3.34 17l6.06-3.5M3.34 7l6.06 3.5" stroke="currentColor" strokeWidth="1.2" opacity="0.5" />
     </svg>
-  );
-}
-
-export function BookOpenIcon(props: IconProps) {
-  return (
-    <Base {...props}>
-      <path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z" />
-      <path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z" />
-    </Base>
   );
 }
 
@@ -162,44 +150,56 @@ export function MenuIcon(props: IconProps) {
   );
 }
 
-export function PanelLeftIcon(props: IconProps) {
+export function HistoryIcon(props: IconProps) {
   return (
     <Base {...props}>
-      <rect width="18" height="18" x="3" y="3" rx="2" />
-      <path d="M9 3v18" />
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+      <path d="M3 3v5h5" />
+      <path d="M12 7v5l4 2" />
     </Base>
   );
 }
 
-export function PanelRightIcon(props: IconProps) {
+export function ServerIcon(props: IconProps) {
   return (
     <Base {...props}>
-      <rect width="18" height="18" x="3" y="3" rx="2" />
-      <path d="M15 3v18" />
+      <rect width="20" height="8" x="2" y="2" rx="2" />
+      <rect width="20" height="8" x="2" y="14" rx="2" />
+      <line x1="6" x2="6.01" y1="6" y2="6" />
+      <line x1="6" x2="6.01" y1="18" y2="18" />
     </Base>
   );
 }
 
-export function SunIcon(props: IconProps) {
+export function GridIcon(props: IconProps) {
   return (
     <Base {...props}>
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2" />
-      <path d="M12 20v2" />
-      <path d="m4.93 4.93 1.41 1.41" />
-      <path d="m17.66 17.66 1.41 1.41" />
-      <path d="M2 12h2" />
-      <path d="M20 12h2" />
-      <path d="m6.34 17.66-1.41 1.41" />
-      <path d="m19.07 4.93-1.41 1.41" />
+      <rect width="7" height="7" x="3" y="3" rx="1.5" />
+      <rect width="7" height="7" x="14" y="3" rx="1.5" />
+      <rect width="7" height="7" x="14" y="14" rx="1.5" />
+      <rect width="7" height="7" x="3" y="14" rx="1.5" />
     </Base>
   );
 }
 
-export function MoonIcon(props: IconProps) {
+export function ListIcon(props: IconProps) {
   return (
     <Base {...props}>
-      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+      <line x1="8" x2="21" y1="6" y2="6" />
+      <line x1="8" x2="21" y1="12" y2="12" />
+      <line x1="8" x2="21" y1="18" y2="18" />
+      <line x1="3" x2="3.01" y1="6" y2="6" />
+      <line x1="3" x2="3.01" y1="12" y2="12" />
+      <line x1="3" x2="3.01" y1="18" y2="18" />
+    </Base>
+  );
+}
+
+export function CodeIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <polyline points="16 18 22 12 16 6" />
+      <polyline points="8 6 2 12 8 18" />
     </Base>
   );
 }
@@ -260,6 +260,15 @@ export function PrinterIcon(props: IconProps) {
   );
 }
 
+export function ShieldCheckIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+      <path d="m9 12 2 2 4-4" />
+    </Base>
+  );
+}
+
 export function ShieldAlertIcon(props: IconProps) {
   return (
     <Base {...props}>
@@ -270,19 +279,20 @@ export function ShieldAlertIcon(props: IconProps) {
   );
 }
 
-export function ShieldCheckIcon(props: IconProps) {
-  return (
-    <Base {...props}>
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
-      <path d="m9 12 2 2 4-4" />
-    </Base>
-  );
-}
-
 export function SparklesIcon(props: IconProps) {
   return (
     <Base {...props}>
       <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+    </Base>
+  );
+}
+
+export function GlobeIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3.6 9h16.8M3.6 15h16.8" />
+      <path d="M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18" />
     </Base>
   );
 }
@@ -297,21 +307,12 @@ export function ImageIcon(props: IconProps) {
   );
 }
 
-export function ChevronRightIcon(props: IconProps) {
+export function CpuIcon(props: IconProps) {
   return (
     <Base {...props}>
-      <path d="m9 18 6-6-6-6" />
-    </Base>
-  );
-}
-
-export function FileTextIcon(props: IconProps) {
-  return (
-    <Base {...props}>
-      <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
-      <polyline points="14 2 14 8 20 8" />
-      <line x1="16" x2="8" y1="13" y2="13" />
-      <line x1="16" x2="8" y1="17" y2="17" />
+      <rect width="14" height="14" x="5" y="5" rx="2" />
+      <rect width="6" height="6" x="9" y="9" rx="1" />
+      <path d="M15 2v3M15 19v3M9 2v3M9 19v3M2 15h3M2 9h3M19 15h3M19 9h3" />
     </Base>
   );
 }
@@ -353,11 +354,23 @@ export function ExpandIcon(props: IconProps) {
   );
 }
 
-export function CodeIcon(props: IconProps) {
+export function ExternalLinkIcon(props: IconProps) {
   return (
     <Base {...props}>
-      <polyline points="16 18 22 12 16 6" />
-      <polyline points="8 6 2 12 8 18" />
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+      <polyline points="15 3 21 3 21 9" />
+      <line x1="10" x2="21" y1="14" y2="3" />
+    </Base>
+  );
+}
+
+export function FileTextIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+      <polyline points="14 2 14 8 20 8" />
+      <line x1="16" x2="8" y1="13" y2="13" />
+      <line x1="16" x2="8" y1="17" y2="17" />
     </Base>
   );
 }
@@ -369,16 +382,6 @@ export function RefreshIcon(props: IconProps) {
       <path d="M3 3v5h5" />
       <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
       <path d="M16 16h5v5" />
-    </Base>
-  );
-}
-
-export function ExternalLinkIcon(props: IconProps) {
-  return (
-    <Base {...props}>
-      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-      <polyline points="15 3 21 3 21 9" />
-      <line x1="10" x2="21" y1="14" y2="3" />
     </Base>
   );
 }

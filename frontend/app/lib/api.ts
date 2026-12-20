@@ -1,10 +1,10 @@
 /* ─────────────────────────────────────────
-   API Client — Meridian Research Intelligence
+   API Client + Backend Capability Inspector
 ───────────────────────────────────────── */
 
 import { API_BASE } from "./constants";
 import { generateId } from "./utils";
-import type { Chat, ApiChatResponse, ResearchConfig } from "./types";
+import type { ApiChatResponse, BackendInfo, Chat, ResearchConfig } from "./types";
 
 function normaliseChat(raw: Record<string, unknown>): Chat {
   const messages = Array.isArray(raw.messages) ? raw.messages : [];
@@ -17,6 +17,66 @@ function normaliseChat(raw: Record<string, unknown>): Chat {
       role: m.role as "user" | "assistant",
       content: m.content,
     })),
+  };
+}
+
+/**
+ * Inspect the connected backend to detect v2 (/health with modes + sources)
+ * vs older deployed API (/openapi.json without analysis_mode / sources).
+ */
+export async function probeBackend(): Promise<BackendInfo> {
+  const start = performance.now();
+  try {
+    const healthRes = await fetch(`${API_BASE}/health`, { cache: "no-store" });
+    if (healthRes.ok) {
+      const data = await healthRes.json();
+      return {
+        url: API_BASE,
+        status: "online",
+        version: "v2",
+        supportsModes: true,
+        supportsSources: Boolean(data?.features?.sources),
+        model: data?.model,
+        latencyMs: Math.round(performance.now() - start),
+      };
+    }
+  } catch {
+    // Try OpenAPI probe below in case /health simply doesn't exist (legacy v1)
+  }
+
+  try {
+    const specRes = await fetch(`${API_BASE}/openapi.json`, { cache: "no-store" });
+    if (specRes.ok) {
+      const spec = await specRes.json();
+      const props = spec?.components?.schemas?.Query?.properties ?? {};
+      const hasModes = "analysis_mode" in props;
+      return {
+        url: API_BASE,
+        status: "online",
+        version: hasModes ? "v2" : "v1-legacy",
+        supportsModes: hasModes,
+        supportsSources: false,
+        latencyMs: Math.round(performance.now() - start),
+      };
+    }
+  } catch (err) {
+    return {
+      url: API_BASE,
+      status: "offline",
+      version: "unknown",
+      supportsModes: false,
+      supportsSources: false,
+      error: (err as Error).message,
+    };
+  }
+
+  return {
+    url: API_BASE,
+    status: "offline",
+    version: "unknown",
+    supportsModes: false,
+    supportsSources: false,
+    error: "Backend did not respond to health check",
   };
 }
 
@@ -68,6 +128,15 @@ export async function sendMessage(
     }),
     signal,
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
+    try {
+      const errJson = await res.json();
+      if (errJson?.detail) detail = String(errJson.detail);
+    } catch {
+      // ignore
+    }
+    throw new Error(detail);
+  }
   return res.json();
 }

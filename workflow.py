@@ -2,11 +2,11 @@ from typing import TypedDict, Annotated, Optional, Literal
 from langchain_core.messages import SystemMessage, ToolMessage
 from langgraph.graph.message import add_messages
 from langgraph.graph import StateGraph, START, END
-from langgraph.prebuilt import tools_condition
 from model import llm
 from guardrail import validate_query
 from langchain_tavily import TavilySearch
 from dotenv import load_dotenv
+from urllib.parse import urlparse
 import json
 
 load_dotenv()
@@ -21,6 +21,7 @@ class State(TypedDict):
     messages: Annotated[list, add_messages]
     response: str
     images: list
+    sources: list
     analysis_mode: Optional[str]
     depth: Optional[str]
     point_count: Optional[int]
@@ -94,6 +95,31 @@ def tool_calling_llm(state: dict):
     return {"messages": [llm_with_tools.invoke([system_msg, *state["messages"]])]}
 
 
+def _extract_sources(result, existing_sources: list) -> list:
+    """Pull clean deduplicated source citations from a Tavily response."""
+    sources = list(existing_sources)
+    seen_urls = {s.get("url") for s in sources if isinstance(s, dict)}
+    items = result.get("results", []) if isinstance(result, dict) else (result if isinstance(result, list) else [])
+
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        url = (item.get("url") or "").strip()
+        if not url or not url.startswith(("http://", "https://")) or url in seen_urls:
+            continue
+        seen_urls.add(url)
+        domain = urlparse(url).netloc.replace("www.", "")
+        title = (item.get("title") or domain or "Source").strip()
+        snippet = (item.get("content") or "").strip()[:220]
+        sources.append({
+            "title": title,
+            "url": url,
+            "domain": domain,
+            "snippet": snippet,
+        })
+    return sources[:10]
+
+
 def dynamic_tool_node(state: dict):
     """Execute Tavily searches using the user's selected research controls."""
     tavily = _build_tavily_client(state)
@@ -102,6 +128,37 @@ def dynamic_tool_node(state: dict):
 
     tool_messages = []
     collected_images = list(state.get("images") or [])
+    collected_sources = list(state.get("sources") or [])
+
+    # Safety fallback: if the planner LLM skipped emitting a tool call, run a direct search.
+    if not tool_calls:
+        fallback_query = (state.get("query") or "").strip()
+        focus_area = (state.get("focus_area") or "").strip()
+        if focus_area and focus_area.lower() not in fallback_query.lower():
+            fallback_query = f"{fallback_query} {focus_area}".strip()
+        try:
+            result = tavily.invoke({"query": fallback_query})
+            if isinstance(result, dict) and isinstance(result.get("images"), list):
+                for img in result["images"]:
+                    if isinstance(img, str) and img not in collected_images:
+                        collected_images.append(img)
+            collected_sources = _extract_sources(result, collected_sources)
+            content = json.dumps(result) if not isinstance(result, str) else result
+        except Exception as exc:
+            content = json.dumps({"error": str(exc)})
+
+        tool_messages.append(
+            ToolMessage(
+                content=content,
+                tool_call_id="fallback_search",
+                name=tavily.name,
+            )
+        )
+        return {
+            "messages": tool_messages,
+            "images": collected_images[:8],
+            "sources": collected_sources,
+        }
 
     for call in tool_calls:
         args = dict(call.get("args") or {})
@@ -116,6 +173,7 @@ def dynamic_tool_node(state: dict):
                 for img in result["images"]:
                     if isinstance(img, str) and img not in collected_images:
                         collected_images.append(img)
+            collected_sources = _extract_sources(result, collected_sources)
             content = json.dumps(result) if not isinstance(result, str) else result
         except Exception as exc:
             content = json.dumps({"error": str(exc)})
@@ -128,7 +186,11 @@ def dynamic_tool_node(state: dict):
             )
         )
 
-    return {"messages": tool_messages, "images": collected_images[:8]}
+    return {
+        "messages": tool_messages,
+        "images": collected_images[:8],
+        "sources": collected_sources,
+    }
 
 
 def image_search_node(state: dict):
@@ -250,8 +312,17 @@ def final_response(state: dict):
     ### 🎯 Signal-to-Noise Takeaway
     Summarize the single biggest shift in the AI landscape from these developments in 2 crisp bullet points."""
 
+    # Extract clean ToolMessage payloads instead of dumping raw Python message reprs.
+    search_chunks = []
+    for msg in messages:
+        if isinstance(msg, ToolMessage):
+            search_chunks.append(msg.content)
+    search_context = "\n\n".join(search_chunks) if search_chunks else str(messages)
+
     prompt = f"""
     You are an expert {role_title}. Your goal is to deliver a {mode_desc} in a highly polished, scannable Markdown report.
+
+    User Question: {state.get("query", "")}
 
     Based on the provided search data, extract EXACTLY {point_count} distinct {section_label}.
 
@@ -271,7 +342,7 @@ def final_response(state: dict):
     {image_context}
 
     Search Data:
-    {messages}
+    {search_context}
     """
 
     response = llm.invoke(prompt)
@@ -305,7 +376,8 @@ builder.add_node("guardrail", guardrail_node)
 
 builder.add_edge(START, "guardrail")
 builder.add_conditional_edges("guardrail", guardrail_router)
-builder.add_conditional_edges("llm", tools_condition)
+# Always route through dynamic_tool_node (which falls back to direct Tavily search if no tool call).
+builder.add_edge("llm", "tools")
 builder.add_edge("tools", "image_search")
 builder.add_edge("image_search", "final_llm")
 builder.add_edge("final_llm", END)

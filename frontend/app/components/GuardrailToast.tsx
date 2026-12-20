@@ -1,9 +1,5 @@
 "use client";
 
-/* ─────────────────────────────────────────
-   Guardrail Toast — Policy Alert Banner
-───────────────────────────────────────── */
-
 import { useChatContext } from "../context/ChatContext";
 import { CloseIcon, ShieldAlertIcon } from "./Icons";
 
@@ -12,21 +8,17 @@ export default function GuardrailToast() {
   if (!guardrailMsg) return null;
 
   return (
-    <div
-      className="fixed top-14 left-1/2 -translate-x-1/2 z-[60] w-[92vw] max-w-md animate-drop no-print"
-      role="alert"
-      aria-live="assertive"
-    >
-      <div className="rounded-lg bg-[var(--bg-surface)] border border-[var(--mode-market-border)] shadow-popover p-3 flex items-start justify-between gap-3">
+    <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[65] w-[92vw] max-w-md animate-rise no-print" role="alert">
+      <div className="nb-card bg-[#fde047] p-3 flex items-start justify-between gap-3">
         <div className="flex items-start gap-2.5 min-w-0">
-          <span className="w-7 h-7 rounded-md bg-[var(--mode-market-soft)] text-[var(--mode-market)] flex items-center justify-center shrink-0 mt-0.5">
-            <ShieldAlertIcon size={15} />
+          <span className="w-8 h-8 bg-[#111111] text-[#fde047] flex items-center justify-center shrink-0">
+            <ShieldAlertIcon size={16} />
           </span>
           <div className="min-w-0">
-            <p className="font-mono text-[10px] uppercase tracking-[0.08em] font-semibold text-[var(--mode-market)]">
+            <p className="font-mono text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#111111]">
               Guardrail Triggered
             </p>
-            <p className="text-[12px] text-[var(--ink-secondary)] leading-snug mt-0.5 line-clamp-2">
+            <p className="text-[12px] font-bold text-[#111111] leading-snug mt-0.5 line-clamp-2">
               {guardrailMsg}
             </p>
           </div>
@@ -34,10 +26,9 @@ export default function GuardrailToast() {
         <button
           type="button"
           onClick={dismissGuardrail}
-          className="w-6 h-6 rounded flex items-center justify-center text-[var(--ink-faint)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] shrink-0 cursor-pointer"
-          aria-label="Dismiss alert"
+          className="nb-btn-sm w-6 h-6 bg-white text-[#111111] flex items-center justify-center shrink-0 cursor-pointer"
         >
-          <CloseIcon size={13} />
+          <CloseIcon size={12} />
         </button>
       </div>
     </div>

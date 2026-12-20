@@ -1,28 +1,28 @@
 "use client";
 
 /* ─────────────────────────────────────────
-   Empty Hero — Editorial Intelligence
-   Launchpad with centered Command Composer
+   Empty Hero — Neo-Brutalist Launchpad
 ───────────────────────────────────────── */
 
 import { useChatContext } from "../context/ChatContext";
-import { ANALYSIS_MODES, MODE_SUGGESTIONS } from "../lib/constants";
+import { ANALYSIS_MODES, MODE_MAP, MODE_SUGGESTIONS } from "../lib/constants";
 import type { AnalysisMode } from "../lib/types";
-import { formatEditorialToday } from "../lib/utils";
 import InputBar from "./InputBar";
+import PipelineVisualizer from "./PipelineVisualizer";
 import {
   ArrowUpRightIcon,
   MicroscopeIcon,
-  ShieldCheckIcon,
   TrendingUpIcon,
   ZapIcon,
 } from "./Icons";
 
-function DeskIcon({ id }: { id: AnalysisMode }) {
-  if (id === "ai_news") return <ZapIcon size={14} />;
-  if (id === "market_trends") return <TrendingUpIcon size={14} />;
-  return <MicroscopeIcon size={14} />;
+function ModeIcon({ id }: { id: AnalysisMode }) {
+  if (id === "ai_news") return <ZapIcon size={17} />;
+  if (id === "market_trends") return <TrendingUpIcon size={17} />;
+  return <MicroscopeIcon size={17} />;
 }
+
+const STICKER_COLORS = ["#60a5fa", "#a3e635", "#fde047", "#c4b5fd"];
 
 export default function EmptyHero() {
   const {
@@ -31,13 +31,15 @@ export default function EmptyHero() {
     updateResearchConfig,
     setComposerDraft,
     sendMessage,
+    backendInfo,
+    setBackendModalOpen,
   } = useChatContext();
 
   const activeMode = researchConfig.analysisMode;
+  const modeMeta = MODE_MAP[activeMode];
   const suggestions = MODE_SUGGESTIONS[activeMode];
-  const todayLabel = formatEditorialToday();
 
-  const runBriefing = (mode: AnalysisMode, query: string, focus: string) => {
+  const runDispatch = (mode: AnalysisMode, query: string, focus: string) => {
     setAnalysisMode(mode);
     const timeRange = mode === "ai_news" ? "day" : "week";
     updateResearchConfig({ analysisMode: mode, timeRange, focusArea: focus });
@@ -45,73 +47,133 @@ export default function EmptyHero() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto scrollbar-thin canvas-texture">
-      <div className="min-h-full w-full max-w-[820px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 flex flex-col justify-center">
-        {/* Editorial Masthead Meta */}
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-6 pb-3 border-b border-[var(--border-subtle)] animate-rise">
-          <div className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
-            <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--mode-news)]" />
-            <span>{todayLabel}</span>
+    <div className="flex-1 overflow-y-auto scrollbar-thin nb-grid-bg">
+      <div className="w-full max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6">
+        {/* Legacy Backend Warning Stamp */}
+        {backendInfo.status === "online" && backendInfo.version === "v1-legacy" && (
+          <div className="nb-card bg-[#fde047] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 animate-rise">
+            <div className="text-[12.5px] font-bold text-[#111111]">
+              <span className="inline-block px-1.5 py-0.5 bg-[#111111] text-[#fde047] font-mono text-[10px] mr-2">
+                WARN
+              </span>
+              Connected to legacy v1 backend — deploy the updated local <code className="font-mono bg-white px-1 border border-[#111111]">main.py</code> to unlock citations &amp; modes.
+            </div>
+            <button
+              type="button"
+              onClick={() => setBackendModalOpen(true)}
+              className="nb-btn-sm h-7 px-2.5 bg-white font-mono text-[10px] font-extrabold uppercase text-[#111111] cursor-pointer"
+            >
+              Inspect →
+            </button>
           </div>
-          <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--ink-faint)]">
-            <ShieldCheckIcon size={12} className="text-[var(--mode-research)]" />
-            <span>NeMo Guardrails · LangGraph · Tavily Live</span>
+        )}
+
+        {/* Top Asymmetric Launchpad Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <div className="lg:col-span-8 flex flex-col justify-between gap-5 animate-rise">
+            <div>
+              {/* Sticker Badge Strip */}
+              <div className="flex flex-wrap items-center gap-2 mb-4">
+                <span className="inline-block px-2.5 py-1 bg-[#111111] text-[#fde047] font-mono text-[10.5px] font-extrabold uppercase tracking-[0.1em] -rotate-1 border-2 border-[#111111]">
+                  ★ Autonomous Research Machine
+                </span>
+                <span className="inline-block px-2.5 py-1 bg-[#a3e635] text-[#111111] font-mono text-[10.5px] font-extrabold uppercase border-2 border-[#111111] shadow-[2px_2px_0_#111] rotate-1">
+                  v2.0
+                </span>
+              </div>
+
+              {/* Bold Brutalist Headline */}
+              <h1 className="font-display text-[42px] sm:text-[60px] font-bold uppercase leading-[0.95] tracking-[-0.04em] text-[#111111] mb-4">
+                Kill the noise.
+                <br />
+                <span
+                  className="inline-block px-3 py-0.5 mt-1 border-[3px] border-[#111111] shadow-[6px_6px_0_#111] -rotate-[0.8deg]"
+                  style={{ backgroundColor: modeMeta.hex }}
+                >
+                  Ship raw intel.
+                </span>
+              </h1>
+
+              <p className="text-[15px] sm:text-[16px] font-semibold text-[#111111]/80 leading-snug max-w-[580px]">
+                Multi-step LangGraph research agent hitting live web, AI launches, and financial
+                markets — forged into punchy Bento intelligence briefs with zero fluff.
+              </p>
+            </div>
+
+            {/* Hero Command Box */}
+            <InputBar variant="hero" />
+
+            {/* One-Click Dispatch Stickers */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="font-mono text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#111111]">
+                Quick Fire →
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  runDispatch(
+                    "ai_news",
+                    "What are the most important AI news, frontier model releases, and breakthroughs right now?",
+                    "models, labs & open-weights"
+                  )
+                }
+                className="nb-btn-sm h-8 px-3 bg-[#a3e635] text-[#111111] font-mono text-[11px] font-extrabold uppercase inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <ZapIcon size={13} />
+                Today&apos;s AI Wire
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  runDispatch(
+                    "market_trends",
+                    "Analyze current global tech and AI market trends, capital flows, and sector momentum",
+                    "sector momentum & catalysts"
+                  )
+                }
+                className="nb-btn-sm h-8 px-3 bg-[#fde047] text-[#111111] font-mono text-[11px] font-extrabold uppercase inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <TrendingUpIcon size={13} />
+                Market Pulse 7D
+              </button>
+            </div>
+          </div>
+
+          {/* Right: 5-Node Brutalist Graph */}
+          <div className="lg:col-span-4 animate-rise" style={{ animationDelay: "60ms" }}>
+            <PipelineVisualizer />
           </div>
         </div>
 
-        {/* Hero Typography */}
-        <div className="mb-7 animate-rise" style={{ animationDelay: "40ms" }}>
-          <h1 className="font-serif text-[34px] sm:text-[46px] font-normal leading-[1.08] tracking-[-0.025em] text-[var(--ink-primary)] mb-3">
-            Turn open questions into{" "}
-            <span className="italic text-[var(--mode-research)]">verified</span>{" "}
-            intelligence.
-          </h1>
-          <p className="text-[15px] text-[var(--ink-secondary)] leading-relaxed max-w-[620px]">
-            Deploy an autonomous multi-step research agent that searches live web,
-            finance, and AI news sources — returning structured executive dossiers
-            with visual references and momentum snapshots.
-          </p>
-        </div>
-
-        {/* Focal Command Composer */}
-        <div className="mb-7 animate-rise" style={{ animationDelay: "80ms" }}>
-          <InputBar variant="hero" />
-        </div>
-
-        {/* Intelligence Desks Selector Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-7 animate-rise" style={{ animationDelay: "120ms" }}>
+        {/* 3 Engine Mode Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 animate-rise" style={{ animationDelay: "100ms" }}>
           {ANALYSIS_MODES.map((m) => {
-            const selected = activeMode === m.id;
+            const active = activeMode === m.id;
             return (
               <button
                 key={m.id}
                 type="button"
                 onClick={() => setAnalysisMode(m.id)}
-                className={`group text-left p-3.5 rounded-lg border transition-all cursor-pointer ${
-                  selected
-                    ? "bg-[var(--bg-surface)] border-[var(--border-strong)] shadow-card"
-                    : "bg-[var(--bg-surface)]/55 border-[var(--border-subtle)] hover:bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"
+                className={`nb-card-interactive p-4 text-left cursor-pointer ${
+                  active ? "-translate-x-0.5 -translate-y-0.5 shadow-[7px_7px_0_#111]" : "bg-white"
                 }`}
+                style={active ? { backgroundColor: m.hex } : undefined}
               >
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center justify-between mb-3">
                   <span
-                    className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em] font-medium"
-                    style={{ color: m.colorVar }}
+                    className="w-10 h-10 border-2 border-[#111111] flex items-center justify-center text-[#111111] shadow-[2px_2px_0_#111]"
+                    style={{ backgroundColor: active ? "#ffffff" : m.hex }}
                   >
-                    <DeskIcon id={m.id} />
-                    {m.badge}
+                    <ModeIcon id={m.id} />
                   </span>
-                  <span
-                    className={`w-2 h-2 rounded-full transition-opacity ${
-                      selected ? "opacity-100" : "opacity-20 group-hover:opacity-50"
-                    }`}
-                    style={{ backgroundColor: m.colorVar }}
-                  />
+                  <span className="font-mono text-[10px] font-extrabold uppercase px-2 py-0.5 bg-[#111111] text-white">
+                    {m.code}
+                  </span>
                 </div>
-                <div className="font-serif text-[17px] font-medium text-[var(--ink-primary)] leading-snug">
+                <h2 className="font-display text-[20px] font-bold uppercase tracking-tight text-[#111111]">
                   {m.label}
-                </div>
-                <p className="text-[12px] text-[var(--ink-muted)] mt-1 leading-snug">
+                </h2>
+                <p className="text-[12.5px] font-semibold text-[#111111]/80 mt-1 leading-snug">
                   {m.description}
                 </p>
               </button>
@@ -119,18 +181,18 @@ export default function EmptyHero() {
           })}
         </div>
 
-        {/* Curated Starter Dossiers for Active Desk */}
-        <div className="animate-rise" style={{ animationDelay: "160ms" }}>
-          <div className="flex items-center justify-between mb-2.5">
-            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--ink-faint)]">
-              Suggested Briefs — {ANALYSIS_MODES.find((m) => m.id === activeMode)?.deskName}
+        {/* Suggested Missions */}
+        <div className="animate-rise" style={{ animationDelay: "140ms" }}>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span className="inline-block px-2.5 py-1 bg-[#111111] text-white font-mono text-[10.5px] font-extrabold uppercase tracking-[0.1em]">
+              Starter Missions // {modeMeta.shortLabel}
             </span>
-            <span className="font-mono text-[10px] text-[var(--ink-faint)] hidden sm:inline">
-              Click to populate · Shift-click runs instantly
+            <span className="font-mono text-[10px] font-bold text-[#111111]/60 uppercase hidden sm:inline">
+              Click = Load · Shift+Click = Fire Now
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 border border-[var(--border-subtle)] rounded-lg overflow-hidden bg-[var(--bg-surface)]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {suggestions.map((s, idx) => (
               <button
                 key={s.query}
@@ -146,62 +208,27 @@ export default function EmptyHero() {
                     setComposerDraft(s.query);
                   }
                 }}
-                className={`group text-left p-3.5 hover:bg-[var(--bg-subtle)] transition-colors flex items-start justify-between gap-3 cursor-pointer ${
-                  idx % 2 === 0 ? "sm:border-r border-[var(--border-subtle)]" : ""
-                } ${idx < 2 ? "border-b border-[var(--border-subtle)]" : ""} ${
-                  idx === 2 ? "border-b sm:border-b-0 border-[var(--border-subtle)]" : ""
-                }`}
+                className="nb-card-interactive p-3.5 text-left flex flex-col justify-between gap-3 cursor-pointer group"
               >
-                <div className="min-w-0">
-                  <div className="text-[13px] font-medium text-[var(--ink-primary)] group-hover:underline underline-offset-4 decoration-[var(--border-strong)]">
-                    {s.title}
-                  </div>
-                  <div className="text-[11.5px] text-[var(--ink-muted)] mt-0.5 line-clamp-1">
-                    {s.subtitle}
-                  </div>
+                <div className="flex items-center justify-between w-full">
+                  <span
+                    className="font-mono text-[9.5px] font-extrabold uppercase px-1.5 py-0.5 border-2 border-[#111111] text-[#111111]"
+                    style={{ backgroundColor: STICKER_COLORS[idx % STICKER_COLORS.length] }}
+                  >
+                    {s.tag}
+                  </span>
+                  <ArrowUpRightIcon
+                    size={16}
+                    strokeWidth={2.5}
+                    className="text-[#111111] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
+                  />
                 </div>
-                <ArrowUpRightIcon
-                  size={14}
-                  className="text-[var(--ink-faint)] group-hover:text-[var(--ink-primary)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 mt-0.5"
-                />
+                <div className="font-display text-[14.5px] font-bold leading-snug text-[#111111]">
+                  {s.title}
+                </div>
               </button>
             ))}
           </div>
-        </div>
-
-        {/* One-Click Live Dispatches */}
-        <div className="mt-5 flex flex-wrap items-center gap-2 animate-rise" style={{ animationDelay: "200ms" }}>
-          <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--ink-faint)] mr-1">
-            Instant Dispatch:
-          </span>
-          <button
-            type="button"
-            onClick={() =>
-              runBriefing(
-                "ai_news",
-                "What are the most important AI news, frontier model releases, and breakthroughs right now?",
-                "models, labs & open-weights"
-              )
-            }
-            className="h-7 px-3 rounded-full border border-[var(--mode-news-border)] bg-[var(--mode-news-soft)] text-[var(--mode-news)] hover:opacity-85 inline-flex items-center gap-1.5 text-[11.5px] font-medium transition-opacity cursor-pointer"
-          >
-            <ZapIcon size={11.5} />
-            <span>Today&apos;s AI News (24h)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              runBriefing(
-                "market_trends",
-                "Analyze current global tech and AI market trends, capital flows, and sector momentum",
-                "sector momentum & catalysts"
-              )
-            }
-            className="h-7 px-3 rounded-full border border-[var(--mode-market-border)] bg-[var(--mode-market-soft)] text-[var(--mode-market)] hover:opacity-85 inline-flex items-center gap-1.5 text-[11.5px] font-medium transition-opacity cursor-pointer"
-          >
-            <TrendingUpIcon size={11.5} />
-            <span>Global Market Pulse (7D)</span>
-          </button>
         </div>
       </div>
     </div>

@@ -23,34 +23,34 @@ export default class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)] flex items-center justify-center p-8">
-          <div className="max-w-md w-full rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-card p-7 text-center space-y-4">
-            <div className="w-12 h-12 mx-auto rounded-lg bg-[var(--danger-soft)] border border-[var(--danger-border)] text-[var(--danger)] flex items-center justify-center">
-              <ShieldAlertIcon size={24} />
+        <div className="min-h-screen nb-grid-bg flex items-center justify-center p-8">
+          <div className="nb-card-lg max-w-md w-full bg-white p-7 text-center space-y-4">
+            <div className="w-14 h-14 mx-auto bg-[#ff6b6b] border-[2.5px] border-[#111111] shadow-[4px_4px_0_#111] flex items-center justify-center text-[#111111]">
+              <ShieldAlertIcon size={28} />
             </div>
-            <h1 className="font-serif text-[24px] font-normal">
-              Workspace encountered an error
+            <h1 className="font-display text-[26px] font-bold uppercase text-[#111111]">
+              System Fault
             </h1>
-            <p className="text-[13.5px] text-[var(--ink-secondary)] leading-relaxed">
-              An unexpected render issue occurred. Retry to restore the desk or reload the page.
+            <p className="text-[13.5px] font-semibold text-[#5a5a55]">
+              A render error occurred. Hit retry to reboot the interface.
             </p>
             {this.state.error && (
-              <pre className="text-left font-mono text-[11px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] rounded-md p-3 text-[var(--danger)] overflow-x-auto max-h-28">
+              <pre className="text-left font-mono text-[11px] bg-[#111111] text-[#fde047] border-2 border-[#111111] p-3 overflow-x-auto max-h-28">
                 {this.state.error.message}
               </pre>
             )}
-            <div className="flex items-center justify-center gap-2.5 pt-2">
+            <div className="flex items-center justify-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => this.setState({ hasError: false, error: null })}
-                className="h-9 px-4 rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[12.5px] font-medium hover:opacity-90 cursor-pointer"
+                className="nb-btn h-9 px-4 bg-[#a3e635] text-[#111111] font-mono text-[11px] font-extrabold uppercase cursor-pointer"
               >
-                Try Again
+                Retry
               </button>
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="h-9 px-4 rounded-md border border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] text-[12.5px] font-medium hover:bg-[var(--bg-hover)] cursor-pointer"
+                className="nb-btn h-9 px-4 bg-white text-[#111111] font-mono text-[11px] font-extrabold uppercase cursor-pointer"
               >
                 Reload
               </button>

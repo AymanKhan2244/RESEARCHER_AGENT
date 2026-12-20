@@ -1,12 +1,7 @@
 "use client";
 
-/* ─────────────────────────────────────────
-   Researching Loader — Real LangGraph
-   Pipeline Progress Card
-───────────────────────────────────────── */
-
 import { useState, useEffect, useRef } from "react";
-import { MODE_MAP, RESEARCH_STAGES } from "../lib/constants";
+import { MODE_MAP, PIPELINE_NODES } from "../lib/constants";
 import { formatElapsed } from "../lib/utils";
 import { useChatContext } from "../context/ChatContext";
 import { CheckIcon, CloseIcon } from "./Icons";
@@ -18,12 +13,12 @@ export default function ResearchingLoader() {
   const startRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const stage = RESEARCH_STAGES[stageIndex];
-    if (!stage || stageIndex >= RESEARCH_STAGES.length - 1) return;
-    const timer = setTimeout(() => {
-      setStageIndex((i) => Math.min(i + 1, RESEARCH_STAGES.length - 1));
+    const stage = PIPELINE_NODES[stageIndex];
+    if (!stage || stageIndex >= PIPELINE_NODES.length - 1) return;
+    const t = setTimeout(() => {
+      setStageIndex((i) => Math.min(i + 1, PIPELINE_NODES.length - 1));
     }, stage.durationMs);
-    return () => clearTimeout(timer);
+    return () => clearTimeout(t);
   }, [stageIndex]);
 
   useEffect(() => {
@@ -32,113 +27,79 @@ export default function ResearchingLoader() {
       if (startRef.current !== null) {
         setElapsed(Date.now() - startRef.current);
       }
-    }, 1000);
+    }, 250);
     return () => clearInterval(interval);
   }, []);
 
-  const currentStage = RESEARCH_STAGES[stageIndex];
+  const current = PIPELINE_NODES[stageIndex];
   const modeMeta = MODE_MAP[researchConfig.analysisMode];
 
   return (
-    <div
-      className="relative rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-card overflow-hidden no-print animate-rise"
-      role="status"
-      aria-live="polite"
-      aria-label="Research in progress"
-    >
-      {/* Animated hairline top scan */}
-      <div className="h-[2px] w-full bg-[var(--bg-subtle)] overflow-hidden relative">
+    <div className="nb-card-lg bg-white overflow-hidden animate-rise no-print" role="status" aria-live="polite">
+      {/* Hard Progress Scan Bar */}
+      <div className="h-3 w-full bg-[#111111] border-b-[2.5px] border-[#111111] overflow-hidden relative">
         <div
-          className="absolute inset-y-0 w-1/3 animate-shimmer"
-          style={{
-            background: `linear-gradient(90deg, transparent, ${modeMeta.colorVar}, transparent)`,
-          }}
+          className="absolute inset-y-0 w-1/3 animate-beam"
+          style={{ backgroundColor: modeMeta.hex }}
         />
       </div>
 
-      <div className="p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="w-2 h-2 rounded-full animate-pulse"
-              style={{ backgroundColor: modeMeta.colorVar }}
-            />
-            <span className="font-serif text-[19px] font-medium text-[var(--ink-primary)]">
-              {currentStage.label}
-            </span>
+      <div className="p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="inline-flex items-center gap-2 font-display text-[20px] font-bold uppercase text-[#111111]">
+              <span
+                className="w-3 h-3 border-2 border-[#111111] animate-blink"
+                style={{ backgroundColor: modeMeta.hex }}
+              />
+              {current.label} {`//`} {current.engine}
+            </div>
+            <div className="text-[12.5px] font-semibold text-[#5a5a55] mt-0.5">
+              {current.desc}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 font-mono text-[11px]">
-            <span className="px-2 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--ink-muted)]">
-              {researchConfig.pointCount}p · {researchConfig.depth}
-            </span>
-            <span className="text-[var(--ink-primary)] tabular-nums">
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-1 bg-[#111111] text-[#fde047] font-mono text-[11px] font-extrabold tabular-nums">
               {formatElapsed(elapsed)}
             </span>
             <button
               type="button"
               onClick={cancelRequest}
-              className="h-6 px-2 rounded border border-[var(--danger-border)] bg-[var(--danger-soft)] text-[var(--danger)] hover:opacity-85 inline-flex items-center gap-1 text-[10.5px] font-medium transition-opacity cursor-pointer"
-              aria-label="Abort research"
+              className="nb-btn-sm h-7 px-2.5 bg-[#ff6b6b] text-[#111111] inline-flex items-center gap-1 font-mono text-[10.5px] font-extrabold uppercase cursor-pointer"
             >
               <CloseIcon size={11} />
-              <span>Abort</span>
+              Abort
             </button>
           </div>
         </div>
 
-        <p className="text-[12.5px] text-[var(--ink-muted)] mb-5">
-          {currentStage.detail}
-        </p>
-
-        {/* Horizontal 4-Stage Pipeline Stepper */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {RESEARCH_STAGES.map((stage, i) => {
+        {/* 5-Node Progress Tiles */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          {PIPELINE_NODES.map((node, i) => {
             const done = i < stageIndex;
             const active = i === stageIndex;
             return (
               <div
-                key={stage.id}
-                className={`p-2.5 rounded-lg border transition-colors ${
+                key={node.id}
+                className={`p-2.5 border-2 border-[#111111] ${
                   active
-                    ? "bg-[var(--bg-subtle)] border-[var(--border-strong)]"
-                    : "bg-transparent border-[var(--border-subtle)]"
+                    ? "shadow-[3px_3px_0_#111] -translate-x-0.5 -translate-y-0.5"
+                    : done
+                    ? "bg-[#a3e635]"
+                    : "bg-[#f4eedc]"
                 }`}
+                style={active ? { backgroundColor: modeMeta.hex } : undefined}
               >
-                <div className="flex items-center gap-1.5 mb-1">
-                  {done ? (
-                    <span className="w-4 h-4 rounded-full bg-[var(--mode-news-soft)] text-[var(--mode-news)] flex items-center justify-center shrink-0">
-                      <CheckIcon size={10} />
-                    </span>
-                  ) : (
-                    <span
-                      className={`font-mono text-[10px] w-4 h-4 rounded-full flex items-center justify-center shrink-0 border ${
-                        active
-                          ? "border-[var(--ink-primary)] text-[var(--ink-primary)] font-semibold"
-                          : "border-[var(--border-subtle)] text-[var(--ink-faint)]"
-                      }`}
-                    >
-                      {i + 1}
-                    </span>
-                  )}
-                  <span
-                    className={`font-mono text-[9.5px] uppercase tracking-wider truncate ${
-                      done
-                        ? "text-[var(--mode-news)]"
-                        : active
-                        ? "text-[var(--ink-primary)] font-semibold"
-                        : "text-[var(--ink-faint)]"
-                    }`}
-                  >
-                    {done ? "Done" : active ? "Running" : "Queued"}
+                <div className="flex items-center justify-between mb-1">
+                  <span className="font-mono text-[9.5px] font-extrabold text-[#111111]">
+                    {node.code}
                   </span>
+                  {done && <CheckIcon size={12} className="text-[#111111]" />}
+                  {active && <span className="w-2 h-2 bg-[#111111] animate-blink" />}
                 </div>
-                <div
-                  className={`text-[11.5px] leading-tight truncate ${
-                    active ? "text-[var(--ink-primary)] font-medium" : "text-[var(--ink-muted)]"
-                  }`}
-                >
-                  {stage.label}
+                <div className="font-display text-[12.5px] font-bold uppercase text-[#111111] truncate">
+                  {node.label}
                 </div>
               </div>
             );

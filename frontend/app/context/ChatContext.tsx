@@ -1,9 +1,8 @@
 "use client";
 
 /* ─────────────────────────────────────────
-   Chat & Workspace Context
-   Single source of truth for sessions,
-   research config, theme, layout & lightbox
+   Aether Context — Live Atmosphere,
+   Sessions, Config & Backend Telemetry
 ───────────────────────────────────────── */
 
 import {
@@ -13,7 +12,6 @@ import {
   useCallback,
   useRef,
   useEffect,
-  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import * as api from "../lib/api";
@@ -21,12 +19,11 @@ import { API_BASE, DEFAULT_RESEARCH_CONFIG } from "../lib/constants";
 import { generateId } from "../lib/utils";
 import type {
   AnalysisMode,
-  BackendStatus,
+  BackendInfo,
   Chat,
   LightboxImage,
   Message,
   ResearchConfig,
-  ThemeMode,
 } from "../lib/types";
 
 type ChatContextType = {
@@ -35,16 +32,14 @@ type ChatContextType = {
   currentChat: Chat | null;
   loading: boolean;
   initialLoading: boolean;
-  backendStatus: BackendStatus;
+  backendInfo: BackendInfo;
   guardrailMsg: string | null;
-  drawerOpen: boolean;
-  sidebarCollapsed: boolean;
-  inspectorOpen: boolean;
+  archiveOpen: boolean;
+  backendModalOpen: boolean;
   searchQuery: string;
   toastMsg: string | null;
   researchConfig: ResearchConfig;
   controlsOpen: boolean;
-  theme: ThemeMode;
   lightboxImage: LightboxImage | null;
   composerDraft: string;
 
@@ -58,10 +53,9 @@ type ChatContextType = {
     targetChatId?: string | null
   ) => Promise<void>;
   cancelRequest: () => void;
-  retryConnection: () => void;
-  setDrawerOpen: (open: boolean) => void;
-  setSidebarCollapsed: (v: boolean | ((p: boolean) => boolean)) => void;
-  setInspectorOpen: (v: boolean | ((p: boolean) => boolean)) => void;
+  refreshBackend: () => Promise<void>;
+  setArchiveOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
+  setBackendModalOpen: (open: boolean) => void;
   dismissGuardrail: () => void;
   setSearchQuery: (q: string) => void;
   showToast: (msg: string) => void;
@@ -69,7 +63,6 @@ type ChatContextType = {
   updateResearchConfig: (patch: Partial<ResearchConfig>) => void;
   resetResearchConfig: () => void;
   setControlsOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
-  toggleTheme: () => void;
   setLightboxImage: (img: LightboxImage | null) => void;
   setComposerDraft: (text: string) => void;
 };
@@ -82,110 +75,50 @@ export function useChatContext() {
   return ctx;
 }
 
-function subscribeTheme(callback: () => void) {
-  if (typeof window === "undefined") return () => {};
-  const observer = new MutationObserver(callback);
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-theme"],
-  });
-  return () => observer.disconnect();
-}
-
-function getThemeSnapshot(): ThemeMode {
-  if (typeof document === "undefined") return "light";
-  return document.documentElement.getAttribute("data-theme") === "dark"
-    ? "dark"
-    : "light";
-}
-
-function getThemeServerSnapshot(): ThemeMode {
-  return "light";
-}
-
 export function ChatProvider({ children }: { children: ReactNode }) {
   const [chats, setChats] = useState<Chat[]>([]);
   const [currentChatId, setCurrentChatId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
-  const [backendStatus, setBackendStatus] = useState<BackendStatus>("checking");
+  const [backendInfo, setBackendInfo] = useState<BackendInfo>({
+    url: API_BASE,
+    status: "checking",
+    version: "unknown",
+    supportsModes: false,
+    supportsSources: false,
+  });
   const [guardrailMsg, setGuardrailMsg] = useState<string | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [backendModalOpen, setBackendModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [researchConfig, setResearchConfig] = useState<ResearchConfig>(
     DEFAULT_RESEARCH_CONFIG
   );
   const [controlsOpen, setControlsOpen] = useState(false);
-  const theme = useSyncExternalStore(
-    subscribeTheme,
-    getThemeSnapshot,
-    getThemeServerSnapshot
-  );
   const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(null);
   const [composerDraft, setComposerDraft] = useState("");
 
   const abortRef = useRef<AbortController | null>(null);
   const currentChat = chats.find((c) => c.id === currentChatId) ?? null;
 
-  const toggleTheme = useCallback(() => {
-    const next: ThemeMode = getThemeSnapshot() === "light" ? "dark" : "light";
-    document.documentElement.setAttribute("data-theme", next);
-    document.documentElement.classList.toggle("dark", next === "dark");
-    try {
-      localStorage.setItem("meridian-theme", next);
-    } catch {
-      // ignore
-    }
-  }, []);
+  /* Dynamically shift entire workspace atmosphere color when switching engine */
+  useEffect(() => {
+    document.documentElement.setAttribute("data-mode", researchConfig.analysisMode);
+  }, [researchConfig.analysisMode]);
 
-  /* Shared chat loader (triggered on retry) */
-  const loadChats = useCallback(async () => {
-    setBackendStatus("checking");
-    try {
-      const data = await api.fetchChats();
-      setBackendStatus("online");
-      setChats(data);
-      if (data.length > 0) {
-        setCurrentChatId((prev) =>
-          prev && data.some((c) => c.id === prev) ? prev : data[0].id
-        );
-      } else {
-        const nc = await api.createChat();
-        setChats([nc]);
-        setCurrentChatId(nc.id);
-      }
-    } catch (err) {
-      console.error("Failed to load chats:", err);
-      setBackendStatus("offline");
-      setChats((prev) => {
-        if (prev.length > 0) return prev;
-        const localId = `local-${generateId()}`;
-        setCurrentChatId(localId);
-        return [
-          {
-            id: localId,
-            title: "New Research",
-            created_at: Date.now(),
-            messages: [],
-          },
-        ];
-      });
-    } finally {
-      setInitialLoading(false);
-    }
-  }, []);
-
-  /* Initial async fetch — only sets state inside promise callbacks */
+  /* Initial async load: probe backend capabilities + fetch chats */
   useEffect(() => {
     let active = true;
+
+    api.probeBackend().then((info) => {
+      if (active) setBackendInfo(info);
+    });
+
     api
       .fetchChats()
       .then(async (data) => {
         if (!active) return;
-        setBackendStatus("online");
         setChats(data);
         if (data.length > 0) {
           setCurrentChatId(data[0].id);
@@ -196,10 +129,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           setCurrentChatId(nc.id);
         }
       })
-      .catch((err) => {
+      .catch(() => {
         if (!active) return;
-        console.error("Failed to load chats:", err);
-        setBackendStatus("offline");
         const localId = `local-${generateId()}`;
         setChats([
           {
@@ -220,41 +151,57 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  /* Auto-dismiss guardrail toast */
   useEffect(() => {
     if (!guardrailMsg) return;
     const t = setTimeout(() => setGuardrailMsg(null), 6500);
     return () => clearTimeout(t);
   }, [guardrailMsg]);
 
-  /* Auto-dismiss status toast */
   useEffect(() => {
     if (!toastMsg) return;
-    const t = setTimeout(() => setToastMsg(null), 2600);
+    const t = setTimeout(() => setToastMsg(null), 2400);
     return () => clearTimeout(t);
   }, [toastMsg]);
 
   const showToast = useCallback((msg: string) => setToastMsg(msg), []);
   const dismissGuardrail = useCallback(() => setGuardrailMsg(null), []);
 
+  const refreshBackend = useCallback(async () => {
+    setBackendInfo((prev) => ({ ...prev, status: "checking" }));
+    const info = await api.probeBackend();
+    setBackendInfo(info);
+    if (info.status === "online") {
+      try {
+        const data = await api.fetchChats();
+        if (data.length > 0) {
+          setChats(data);
+          setCurrentChatId((prev) =>
+            prev && data.some((c) => c.id === prev) ? prev : data[0].id
+          );
+        }
+      } catch {
+        // ignore
+      }
+      showToast(`Connected (${info.version === "v2" ? "v2 Full" : "v1 Legacy"})`);
+    } else {
+      showToast("Backend unreachable");
+    }
+  }, [showToast]);
+
   const createNewChat = useCallback(async (): Promise<string | null> => {
-    // Reuse current empty session if it already has no messages
     const existing = chats.find((c) => c.id === currentChatId);
     if (existing && existing.messages.length === 0) {
-      setDrawerOpen(false);
+      setArchiveOpen(false);
       return existing.id;
     }
 
     try {
       const nc = await api.createChat();
-      setBackendStatus("online");
       setChats((prev) => [nc, ...prev]);
       setCurrentChatId(nc.id);
-      setDrawerOpen(false);
+      setArchiveOpen(false);
       return nc.id;
-    } catch (e) {
-      console.error("Failed to create chat:", e);
-      setBackendStatus("offline");
+    } catch {
       const fallback: Chat = {
         id: `local-${generateId()}`,
         title: "New Research",
@@ -263,14 +210,14 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       };
       setChats((prev) => [fallback, ...prev]);
       setCurrentChatId(fallback.id);
-      setDrawerOpen(false);
+      setArchiveOpen(false);
       return fallback.id;
     }
   }, [chats, currentChatId]);
 
   const selectChat = useCallback((id: string) => {
     setCurrentChatId(id);
-    setDrawerOpen(false);
+    setArchiveOpen(false);
   }, []);
 
   const deleteChatAction = useCallback(
@@ -308,10 +255,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           }
           return updated;
         });
-        showToast("Dossier removed");
-      } catch (e) {
-        console.error("Failed to delete chat:", e);
-        showToast("Could not delete dossier");
+        showToast("Session deleted");
+      } catch {
+        showToast("Failed to delete session");
       }
     },
     [currentChatId, showToast]
@@ -327,8 +273,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       setChats((prev) =>
         prev.map((c) => (c.id === id ? { ...c, title: trimmed } : c))
       );
-    } catch (e) {
-      console.error("Failed to rename chat:", e);
+    } catch {
+      // ignore
     }
   }, []);
 
@@ -367,23 +313,23 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         ...researchConfig,
         ...overrideConfig,
       };
+      if (overrideConfig?.analysisMode) {
+        setResearchConfig((prev) => ({ ...prev, ...overrideConfig }));
+      }
 
       let chatId = targetChatId ?? currentChatId;
-      const isLocal = !chatId || chatId.startsWith("local-");
-
-      if (isLocal || !chats.find((c) => c.id === chatId)) {
+      if (!chatId || chatId.startsWith("local-") || !chats.find((c) => c.id === chatId)) {
         try {
           const nc = await api.createChat();
-          setBackendStatus("online");
           setChats((prev) => {
-            const cleaned = prev.filter((c) => !c.id.startsWith("local-") || c.messages.length > 0);
+            const cleaned = prev.filter(
+              (c) => !c.id.startsWith("local-") || c.messages.length > 0
+            );
             return [nc, ...cleaned];
           });
           chatId = nc.id;
           setCurrentChatId(chatId);
-        } catch (e) {
-          console.error("Failed to create chat for send:", e);
-          setBackendStatus("offline");
+        } catch {
           if (!chatId) {
             const fallbackId = `local-${generateId()}`;
             setChats((prev) => [
@@ -399,21 +345,6 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             setCurrentChatId(chatId);
           }
         }
-      }
-
-      if (!chatId) {
-        const fallbackId = `local-${generateId()}`;
-        setChats((prev) => [
-          {
-            id: fallbackId,
-            title: trimmed.slice(0, 44) + (trimmed.length > 44 ? "…" : ""),
-            created_at: Date.now(),
-            messages: [],
-          },
-          ...prev,
-        ]);
-        chatId = fallbackId;
-        setCurrentChatId(chatId);
       }
 
       const activeId: string = chatId;
@@ -451,13 +382,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           effectiveConfig,
           controller.signal
         );
-        setBackendStatus("online");
         const responseText = data.response ?? "No response received.";
 
         const isGuardrail =
           data.is_guardrail ??
           (!responseText.includes("###") &&
-            /\b(cannot|unable|not able|off-topic|inappropriate|restricted)\b/i.test(
+            /\b(cannot|unable|not able|off-topic|inappropriate|restricted|only answer questions related)\b/i.test(
               responseText
             ));
 
@@ -471,6 +401,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           content: responseText,
           analysisMode: data.analysis_mode ?? effectiveConfig.analysisMode,
           isGuardrail,
+          sources: data.sources,
+          images: data.images,
           createdAt: Date.now(),
         };
 
@@ -483,34 +415,44 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         );
       } catch (err) {
         if ((err as Error).name === "AbortError") {
-          const cancelMsg: Message = {
-            id: generateId(),
-            role: "assistant",
-            content:
-              "🛑 **Research Cancelled**\n\nThis investigation was stopped before synthesis completed.",
-            analysisMode: effectiveConfig.analysisMode,
-            createdAt: Date.now(),
-          };
           setChats((prev) =>
             prev.map((c) =>
               c.id === activeId
-                ? { ...c, messages: [...c.messages, cancelMsg] }
+                ? {
+                    ...c,
+                    messages: [
+                      ...c.messages,
+                      {
+                        id: generateId(),
+                        role: "assistant",
+                        content:
+                          "🛑 **Research Cancelled**\n\nExecution was aborted before synthesis finished.",
+                        analysisMode: effectiveConfig.analysisMode,
+                        createdAt: Date.now(),
+                      },
+                    ],
+                  }
                 : c
             )
           );
         } else {
-          setBackendStatus("offline");
-          const errorMsg: Message = {
-            id: generateId(),
-            role: "assistant",
-            content: `⚠️ **Connection Error**\n\nUnable to reach the Meridian research engine at \`${API_BASE}\`. Verify the FastAPI server is running and try again.\n\n\`\`\`\nuvicorn main:app --reload\n\`\`\``,
-            analysisMode: effectiveConfig.analysisMode,
-            createdAt: Date.now(),
-          };
+          const detail = (err as Error).message || "Network error";
           setChats((prev) =>
             prev.map((c) =>
               c.id === activeId
-                ? { ...c, messages: [...c.messages, errorMsg] }
+                ? {
+                    ...c,
+                    messages: [
+                      ...c.messages,
+                      {
+                        id: generateId(),
+                        role: "assistant",
+                        content: `⚠️ **Engine Error**\n\n${detail}\n\nCheck the backend inspector in the left dock to verify API status and endpoint compatibility (\`${API_BASE}\`).`,
+                        analysisMode: effectiveConfig.analysisMode,
+                        createdAt: Date.now(),
+                      },
+                    ],
+                  }
                 : c
             )
           );
@@ -527,10 +469,6 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     abortRef.current?.abort();
   }, []);
 
-  const retryConnection = useCallback(() => {
-    void loadChats();
-  }, [loadChats]);
-
   return (
     <ChatContext.Provider
       value={{
@@ -539,16 +477,14 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         currentChat,
         loading,
         initialLoading,
-        backendStatus,
+        backendInfo,
         guardrailMsg,
-        drawerOpen,
-        sidebarCollapsed,
-        inspectorOpen,
+        archiveOpen,
+        backendModalOpen,
         searchQuery,
         toastMsg,
         researchConfig,
         controlsOpen,
-        theme,
         lightboxImage,
         composerDraft,
         createNewChat,
@@ -557,10 +493,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         renameChat: renameChatAction,
         sendMessage: sendMessageAction,
         cancelRequest,
-        retryConnection,
-        setDrawerOpen,
-        setSidebarCollapsed,
-        setInspectorOpen,
+        refreshBackend,
+        setArchiveOpen,
+        setBackendModalOpen,
         dismissGuardrail,
         setSearchQuery,
         showToast,
@@ -568,7 +503,6 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         updateResearchConfig,
         resetResearchConfig,
         setControlsOpen,
-        toggleTheme,
         setLightboxImage,
         setComposerDraft,
       }}

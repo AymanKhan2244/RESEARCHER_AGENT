@@ -1,7 +1,6 @@
 /* ─────────────────────────────────────────
-   Dossier Parser — extracts structured
-   editorial findings, media, callouts &
-   tables from backend Markdown output
+   Dossier Parser — Extracts Bento findings,
+   callouts, media, momentum signals & stats
 ───────────────────────────────────────── */
 
 import type { AnalysisMode, LightboxImage } from "./types";
@@ -29,7 +28,6 @@ export type ParsedDossier = {
   readTimeMin: number;
 };
 
-/** Remove leading decorative emojis/symbols from headings so typography stays clean */
 function stripLeadingEmoji(raw: string): string {
   return raw
     .replace(
@@ -39,17 +37,15 @@ function stripLeadingEmoji(raw: string): string {
     .trim();
 }
 
-/** Slugify heading for reliable jump-links in the Outline Inspector */
 function makeSectionId(prefix: string, index: number, title: string): string {
   const slug = title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
-    .slice(0, 36);
+    .slice(0, 32);
   return `${prefix}-${index}-${slug || "item"}`;
 }
 
-/** Auto-detect analysis mode from stored Markdown when reloading from SQLite */
 export function detectAnalysisMode(
   content: string,
   explicitMode?: AnalysisMode
@@ -74,7 +70,6 @@ export function detectAnalysisMode(
   return "deep_research";
 }
 
-/** Extract markdown images and return clean body without raw image lines */
 function extractImages(
   markdown: string,
   sectionTitle?: string
@@ -87,7 +82,7 @@ function extractImages(
       if (!images.some((i) => i.url === url)) {
         images.push({
           url: url.trim(),
-          alt: (alt || sectionTitle || "Research visual").trim(),
+          alt: (alt || sectionTitle || "Visual reference").trim(),
           sectionTitle,
         });
       }
@@ -99,7 +94,6 @@ function extractImages(
   return { clean, images };
 }
 
-/** Pull out trailing editorial callouts like *Market Impact:* or *Why It Matters:* */
 function extractCallout(
   body: string
 ): { mainBody: string; calloutLabel?: string; calloutText?: string } {
@@ -116,12 +110,12 @@ function extractCallout(
   };
 }
 
-/** Parse a full assistant Markdown response into an editorial dossier structure */
 export function parseDossier(
   content: string,
   msgId: string,
   explicitMode?: AnalysisMode,
-  explicitGuardrail?: boolean
+  explicitGuardrail?: boolean,
+  extraImages?: string[]
 ): ParsedDossier {
   const trimmed = (content || "").trim();
   const mode = detectAnalysisMode(trimmed, explicitMode);
@@ -130,7 +124,8 @@ export function parseDossier(
 
   if (
     trimmed.startsWith("⚠️ **Connection Error**") ||
-    trimmed.startsWith("🛑 **Research Cancelled**")
+    trimmed.startsWith("🛑 **Research Cancelled**") ||
+    trimmed.startsWith("⚠️ **Engine Error**")
   ) {
     return {
       mode,
@@ -147,7 +142,7 @@ export function parseDossier(
     explicitGuardrail ||
     (!trimmed.includes("###") &&
       trimmed.length < 480 &&
-      /\b(cannot|unable|not able|off-topic|inappropriate|restricted|guardrail|policy|violates)\b/i.test(
+      /\b(cannot|unable|not able|off-topic|inappropriate|restricted|guardrail|only answer questions related)\b/i.test(
         trimmed
       ));
 
@@ -163,16 +158,25 @@ export function parseDossier(
     };
   }
 
-  // Split by markdown level-3 headings (### ...)
   const parts = trimmed.split(/(?=^###\s+)/m);
+  const allImages: LightboxImage[] = [];
+
   if (parts.length < 2) {
     const { clean, images } = extractImages(trimmed);
+    allImages.push(...images);
+    if (extraImages) {
+      for (const u of extraImages) {
+        if (!allImages.some((i) => i.url === u)) {
+          allImages.push({ url: u, alt: "Research reference" });
+        }
+      }
+    }
     return {
       mode,
       kind: "plain",
       intro: clean,
       sections: [],
-      images,
+      images: allImages,
       wordCount: words,
       readTimeMin,
     };
@@ -180,7 +184,6 @@ export function parseDossier(
 
   let intro = "";
   const sections: DossierSection[] = [];
-  const allImages: LightboxImage[] = [];
   let findingCounter = 0;
 
   for (const part of parts) {
@@ -197,21 +200,20 @@ export function parseDossier(
       continue;
     }
 
-    const firstNewline = block.indexOf("\n");
+    const nl = block.indexOf("\n");
     const rawHeading =
-      firstNewline === -1
+      nl === -1
         ? block.replace(/^###\s+/, "").trim()
-        : block.slice(0, firstNewline).replace(/^###\s+/, "").trim();
+        : block.slice(0, nl).replace(/^###\s+/, "").trim();
     const rawBody =
-      firstNewline === -1
+      nl === -1
         ? ""
         : block
-            .slice(firstNewline + 1)
+            .slice(nl + 1)
             .replace(/\n---\s*$/g, "")
             .trim();
 
     const title = stripLeadingEmoji(rawHeading);
-
     let kind: DossierSectionKind = "finding";
     if (/trend momentum snapshot|momentum snapshot|summary table/i.test(title)) {
       kind = "snapshot";
@@ -227,9 +229,7 @@ export function parseDossier(
         ? extractCallout(bodyNoImgs)
         : { mainBody: bodyNoImgs, calloutLabel: undefined, calloutText: undefined };
 
-    if (kind === "finding") {
-      findingCounter += 1;
-    }
+    if (kind === "finding") findingCounter += 1;
 
     sections.push({
       id: makeSectionId(msgId.slice(0, 8), sections.length + 1, title),
@@ -243,6 +243,14 @@ export function parseDossier(
     });
   }
 
+  if (extraImages) {
+    for (const u of extraImages) {
+      if (!allImages.some((i) => i.url === u)) {
+        allImages.push({ url: u, alt: "Research reference" });
+      }
+    }
+  }
+
   return {
     mode,
     kind: sections.length > 0 ? "dossier" : "plain",
@@ -254,30 +262,29 @@ export function parseDossier(
   };
 }
 
-/** Check if a table cell looks like a directional trend signal */
 export function getTrendDirectionStyle(
   text: string
-): { label: string; className: string } | null {
+): { label: string; className: string; symbol: string } | null {
   const clean = text.trim().toLowerCase();
   if (/bullish|rising|upward|accelerating|strong growth|surge|↑/.test(clean)) {
     return {
-      label: text.trim(),
-      className:
-        "bg-[var(--mode-news-soft)] text-[var(--mode-news)] border border-[var(--mode-news-border)]",
+      label: text.trim().replace(/^[↑▲]\s*/, ""),
+      symbol: "▲",
+      className: "bg-[#a3e635] text-[#111111] border-2 border-[#111111] shadow-[2px_2px_0_#111]",
     };
   }
   if (/bearish|declining|downward|cooling|headwind|contraction|↓/.test(clean)) {
     return {
-      label: text.trim(),
-      className:
-        "bg-[var(--danger-soft)] text-[var(--danger)] border border-[var(--danger-border)]",
+      label: text.trim().replace(/^[↓▼]\s*/, ""),
+      symbol: "▼",
+      className: "bg-[#ff6b6b] text-[#111111] border-2 border-[#111111] shadow-[2px_2px_0_#111]",
     };
   }
   if (/mixed|neutral|volatile|sideways|watch|cautious|steady|→|↔/.test(clean)) {
     return {
-      label: text.trim(),
-      className:
-        "bg-[var(--mode-market-soft)] text-[var(--mode-market)] border border-[var(--mode-market-border)]",
+      label: text.trim().replace(/^[→↔◆]\s*/, ""),
+      symbol: "◆",
+      className: "bg-[#fde047] text-[#111111] border-2 border-[#111111] shadow-[2px_2px_0_#111]",
     };
   }
   return null;

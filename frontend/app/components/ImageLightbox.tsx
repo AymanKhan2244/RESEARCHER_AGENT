@@ -1,9 +1,5 @@
 "use client";
 
-/* ─────────────────────────────────────────
-   Image Lightbox — Editorial Media Viewer
-───────────────────────────────────────── */
-
 import { useEffect } from "react";
 import { useChatContext } from "../context/ChatContext";
 import { CloseIcon, ExternalLinkIcon } from "./Icons";
@@ -24,53 +20,49 @@ export default function ImageLightbox() {
 
   return (
     <div
-      className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8 no-print"
+      className="fixed inset-0 z-[80] bg-[#111111]/75 flex items-center justify-center p-4 sm:p-8 no-print"
       onClick={() => setLightboxImage(null)}
       role="dialog"
       aria-modal="true"
-      aria-label="Visual reference viewer"
     >
       <div
-        className="relative max-w-4xl w-full rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-popover overflow-hidden animate-rise"
+        className="nb-card-lg max-w-4xl w-full bg-[#fffbf0] overflow-hidden animate-rise"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--border-subtle)]">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 bg-[#fde047] border-b-[3px] border-[#111111]">
           <div className="min-w-0">
-            <div className="text-[13px] font-medium text-[var(--ink-primary)] truncate">
+            <div className="font-display text-[14px] font-bold uppercase text-[#111111] truncate">
               {lightboxImage.sectionTitle || lightboxImage.alt}
             </div>
-            <div className="font-mono text-[10px] text-[var(--ink-faint)] truncate">
+            <div className="font-mono text-[10px] font-bold text-[#111111]/65 truncate">
               {lightboxImage.url}
             </div>
           </div>
-
           <div className="flex items-center gap-1.5 shrink-0">
             <a
               href={lightboxImage.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="h-7 px-2.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] text-[11.5px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] inline-flex items-center gap-1.5 transition-colors"
+              className="nb-btn-sm h-7 px-2.5 bg-white font-mono text-[10px] font-extrabold uppercase text-[#111111] inline-flex items-center gap-1"
             >
               <ExternalLinkIcon size={12} />
-              <span className="hidden sm:inline">Original</span>
+              Open
             </a>
             <button
               type="button"
               onClick={() => setLightboxImage(null)}
-              className="w-7 h-7 rounded-md border border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors cursor-pointer"
-              aria-label="Close image viewer"
+              className="nb-btn-sm w-7 h-7 bg-[#ff6b6b] text-[#111111] flex items-center justify-center cursor-pointer"
             >
               <CloseIcon size={14} />
             </button>
           </div>
         </div>
-
-        <div className="bg-[var(--bg-rail)] flex items-center justify-center max-h-[76vh] overflow-auto p-3">
+        <div className="bg-[#f4eedc] flex items-center justify-center max-h-[75vh] p-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={lightboxImage.url}
             alt={lightboxImage.alt}
-            className="max-h-[72vh] w-auto object-contain rounded-md"
+            className="max-h-[68vh] w-auto object-contain border-[2.5px] border-[#111111] shadow-[5px_5px_0_#111]"
           />
         </div>
       </div>

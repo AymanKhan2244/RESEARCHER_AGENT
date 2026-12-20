@@ -1,9 +1,5 @@
 "use client";
 
-/* ─────────────────────────────────────────
-   Chat Area — Editorial Reading Canvas
-───────────────────────────────────────── */
-
 import { useEffect, useRef } from "react";
 import { useChatContext } from "../context/ChatContext";
 import EmptyHero from "./EmptyHero";
@@ -26,15 +22,11 @@ export default function ChatArea() {
 
   if (initialLoading) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-[var(--bg-canvas)]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-primary)] dot-pulse" />
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-primary)] dot-pulse" />
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-primary)] dot-pulse" />
-          </div>
-          <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--ink-faint)]">
-            Initializing Meridian Desk
+      <div className="flex-1 flex items-center justify-center nb-grid-bg">
+        <div className="nb-card bg-[#fde047] px-6 py-4 flex items-center gap-3">
+          <span className="w-3.5 h-3.5 bg-[#111111] animate-blink" />
+          <span className="font-mono text-[12px] font-extrabold uppercase tracking-[0.12em] text-[#111111]">
+            Booting Aether...
           </span>
         </div>
       </div>
@@ -50,27 +42,27 @@ export default function ChatArea() {
   return (
     <div
       ref={scrollRef}
-      className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-10 py-7 sm:py-9 scrollbar-thin canvas-texture print-canvas"
+      className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6 scrollbar-thin nb-grid-bg"
       role="log"
-      aria-label="Research dossier stream"
-      aria-live="polite"
+      aria-label="Intelligence brief stream"
     >
-      <div className="w-full max-w-[780px] mx-auto flex flex-col gap-6 pb-8">
+      <div className="w-full max-w-[940px] mx-auto flex flex-col gap-6 pb-4">
         {messages.map((msg, i) => {
           if (msg.role === "user") {
             return (
               <div
                 key={msg.id}
-                className={i > 0 ? "pt-6 border-t border-[var(--border-subtle)]" : ""}
+                className={i > 0 ? "pt-6 border-t-[3px] border-[#111111] border-dashed" : ""}
               >
                 <UserMessage content={msg.content} analysisMode={msg.analysisMode} />
               </div>
             );
           }
 
-          // Find preceding user query for contextual follow-ups
-          const prevUser = i > 0 && messages[i - 1].role === "user" ? messages[i - 1].content : undefined;
-          const isLatest = i === messages.length - 1;
+          const prevUser =
+            i > 0 && messages[i - 1].role === "user"
+              ? messages[i - 1].content
+              : undefined;
 
           return (
             <AssistantCard
@@ -79,8 +71,10 @@ export default function ChatArea() {
               content={msg.content}
               analysisMode={msg.analysisMode}
               isGuardrail={msg.isGuardrail}
+              sources={msg.sources}
+              extraImages={msg.images}
               sourceQuery={prevUser}
-              isLatest={isLatest}
+              isLatest={i === messages.length - 1}
             />
           );
         })}

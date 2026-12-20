@@ -1,13 +1,12 @@
 "use client";
 
 /* ─────────────────────────────────────────
-   Input Bar — Dual-mode Editorial Composer
-   ("hero" on launchpad / "docked" in dossier)
+   Input Bar — Brutalist Command Box
 ───────────────────────────────────────── */
 
 import { useRef, useEffect } from "react";
 import { useChatContext } from "../context/ChatContext";
-import { ANALYSIS_MODES, TIME_RANGE_OPTIONS } from "../lib/constants";
+import { ANALYSIS_MODES, MODE_MAP, TIME_RANGE_OPTIONS } from "../lib/constants";
 import type { AnalysisMode } from "../lib/types";
 import ResearchControls from "./ResearchControls";
 import {
@@ -45,7 +44,6 @@ export default function InputBar({
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  /* Global "/" shortcut focuses the composer when idle */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -65,19 +63,16 @@ export default function InputBar({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  /* Auto-resize when draft is populated programmatically */
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = Math.min(el.scrollHeight, variant === "hero" ? 160 : 128) + "px";
+    el.style.height = Math.min(el.scrollHeight, variant === "hero" ? 150 : 120) + "px";
   }, [composerDraft, variant]);
 
-  const activeModeMeta =
-    ANALYSIS_MODES.find((m) => m.id === researchConfig.analysisMode) ??
-    ANALYSIS_MODES[0];
+  const modeMeta = MODE_MAP[researchConfig.analysisMode];
   const timeShort =
-    TIME_RANGE_OPTIONS.find((t) => t.id === researchConfig.timeRange)?.short ?? "All";
+    TIME_RANGE_OPTIONS.find((t) => t.id === researchConfig.timeRange)?.short ?? "ALL";
 
   const handleSend = async () => {
     const trimmed = composerDraft.trim();
@@ -101,14 +96,13 @@ export default function InputBar({
       className={
         isHero
           ? "w-full flex flex-col"
-          : "shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/92 backdrop-blur-md px-3 sm:px-6 py-3 z-20 no-print"
+          : "shrink-0 px-3 sm:px-6 py-3 bg-[#f4eedc] border-t-[3px] border-[#111111] z-20 no-print"
       }
     >
-      <div className={isHero ? "w-full" : "w-full max-w-[780px] mx-auto flex flex-col"}>
+      <div className={isHero ? "w-full" : "w-full max-w-[940px] mx-auto flex flex-col"}>
         {!isHero && <ResearchControls variant="docked" />}
 
-        <div className="w-full rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-composer transition-all focus-within:border-[var(--ink-primary)]/45">
-          {/* Input area */}
+        <div className="nb-card-lg bg-white overflow-hidden">
           <div className={isHero ? "px-4 pt-3.5 pb-2" : "px-3.5 pt-2.5 pb-1.5"}>
             <textarea
               ref={textareaRef}
@@ -116,19 +110,18 @@ export default function InputBar({
               value={composerDraft}
               onChange={(e) => setComposerDraft(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder={activeModeMeta.placeholder}
+              placeholder={modeMeta.placeholder}
               disabled={loading}
-              className={`w-full bg-transparent text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] leading-relaxed focus:outline-none resize-none disabled:opacity-50 ${
-                isHero ? "text-[15.5px] min-h-[58px]" : "text-[14px] min-h-[28px]"
+              className={`w-full bg-transparent text-[#111111] placeholder:text-[#111111]/40 font-semibold leading-relaxed focus:outline-none resize-none disabled:opacity-50 ${
+                isHero ? "text-[16px] min-h-[60px]" : "text-[14.5px] min-h-[28px]"
               }`}
               aria-label="Research query input"
             />
           </div>
 
-          {/* Bottom Control Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)]/55 rounded-b-xl">
-            {/* Segmented Mode Switcher */}
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-[var(--bg-rail)] border border-[var(--border-subtle)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 border-t-[2.5px] border-[#111111] bg-[#f4eedc]">
+            {/* Mode Switcher */}
+            <div className="inline-flex items-center gap-1.5">
               {ANALYSIS_MODES.map((m) => {
                 const active = researchConfig.analysisMode === m.id;
                 return (
@@ -137,15 +130,12 @@ export default function InputBar({
                     type="button"
                     disabled={loading}
                     onClick={() => setAnalysisMode(m.id)}
-                    className={`h-7 px-2.5 rounded-md inline-flex items-center gap-1.5 text-[11.5px] font-medium transition-all cursor-pointer border ${
-                      active
-                        ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-subtle)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
-                        : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)] border-transparent"
+                    className={`nb-btn-sm h-7 px-2.5 inline-flex items-center gap-1.5 font-mono text-[10.5px] font-extrabold uppercase cursor-pointer ${
+                      active ? "text-[#111111]" : "bg-white text-[#111111]/75 hover:text-[#111111]"
                     }`}
+                    style={active ? { backgroundColor: m.hex } : undefined}
                   >
-                    <span className={active ? "" : "opacity-75"} style={active ? { color: m.colorVar } : undefined}>
-                      <ModeIcon id={m.id} />
-                    </span>
+                    <ModeIcon id={m.id} />
                     <span className={isHero ? "inline" : "hidden sm:inline"}>
                       {m.shortLabel}
                     </span>
@@ -154,10 +144,10 @@ export default function InputBar({
               })}
             </div>
 
-            {/* Right: Parameter Pill + Focus Tag + Submit */}
-            <div className="flex items-center gap-1.5">
+            {/* Right Controls + Slam Deploy Button */}
+            <div className="flex items-center gap-2">
               {researchConfig.focusArea.trim() && (
-                <span className="hidden md:inline-flex items-center gap-1 h-7 px-2 rounded-md bg-[var(--mode-research-soft)] text-[var(--mode-research)] border border-[var(--mode-research-border)] text-[11px] max-w-[140px] truncate">
+                <span className="hidden lg:inline-flex items-center gap-1 h-7 px-2 bg-[#c4b5fd] border-2 border-[#111111] text-[#111111] font-mono text-[10px] font-extrabold uppercase max-w-[140px] truncate">
                   <FilterIcon size={10} />
                   <span className="truncate">{researchConfig.focusArea}</span>
                 </span>
@@ -165,47 +155,40 @@ export default function InputBar({
 
               <button
                 type="button"
-                onClick={() => setControlsOpen((prev) => !prev)}
-                className={`h-7 px-2.5 rounded-md border inline-flex items-center gap-1.5 font-mono text-[10.5px] transition-colors cursor-pointer ${
-                  controlsOpen
-                    ? "bg-[var(--accent-primary)] border-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-                    : "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
+                onClick={() => setControlsOpen((p) => !p)}
+                className={`nb-btn-sm h-7 px-2.5 inline-flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase cursor-pointer ${
+                  controlsOpen ? "bg-[#111111] text-[#fde047]" : "bg-white text-[#111111]"
                 }`}
                 aria-expanded={controlsOpen}
-                aria-label="Toggle investigation parameters"
-                title="Adjust depth, point count, recency & focus lens"
               >
-                <SlidersIcon size={11.5} />
+                <SlidersIcon size={11} />
                 <span className="hidden sm:inline">
-                  {researchConfig.pointCount}p · {timeShort} · {researchConfig.depth}
+                  {researchConfig.pointCount}P · {timeShort} · {researchConfig.depth}
                 </span>
-                <span className="sm:hidden">Tune</span>
+                <span className="sm:hidden">SPEC</span>
               </button>
 
               {loading ? (
                 <button
                   type="button"
                   onClick={cancelRequest}
-                  className="h-7 px-3 rounded-md bg-[var(--danger-soft)] border border-[var(--danger-border)] text-[var(--danger)] hover:opacity-90 inline-flex items-center gap-1.5 text-[11.5px] font-medium transition-opacity cursor-pointer"
-                  aria-label="Abort research"
+                  className="nb-btn h-8 px-3.5 bg-[#ff6b6b] text-[#111111] inline-flex items-center gap-1.5 font-mono text-[11px] font-extrabold uppercase cursor-pointer"
                 >
                   <StopCircleIcon size={13} />
-                  <span>Stop</span>
+                  <span>Abort</span>
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => void handleSend()}
                   disabled={!composerDraft.trim()}
-                  className={`h-7 px-3 rounded-md inline-flex items-center gap-1.5 text-[12px] font-medium transition-all ${
-                    composerDraft.trim()
-                      ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] hover:opacity-90 active:scale-[0.98] cursor-pointer"
-                      : "bg-[var(--bg-hover)] text-[var(--ink-faint)] cursor-not-allowed"
-                  }`}
-                  aria-label="Launch investigation"
+                  className="nb-btn h-8 px-4 text-[#111111] inline-flex items-center gap-1.5 font-display text-[13px] font-bold uppercase cursor-pointer"
+                  style={{
+                    backgroundColor: composerDraft.trim() ? modeMeta.hex : "#e5e5e5",
+                  }}
                 >
-                  <span className="hidden sm:inline">Investigate</span>
-                  <ArrowUpIcon size={13} />
+                  <span className="hidden sm:inline">Deploy</span>
+                  <ArrowUpIcon size={15} strokeWidth={2.5} />
                 </button>
               )}
             </div>

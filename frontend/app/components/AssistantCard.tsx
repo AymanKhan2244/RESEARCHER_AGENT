@@ -1,10 +1,8 @@
 "use client";
 
 /* ─────────────────────────────────────────
-   Assistant Card — Editorial Dossier Report
-   Parses structured Markdown into numbered
-   findings, impact callouts, media frames,
-   momentum tables & reader/source modes
+   Assistant Card — Neo-Brutalist Bento
+   Intelligence Zine & Report Matrix
 ───────────────────────────────────────── */
 
 import { useMemo, useState } from "react";
@@ -17,16 +15,19 @@ import {
   parseDossier,
   type DossierSection,
 } from "../lib/parseDossier";
-import type { AnalysisMode, LightboxImage } from "../lib/types";
+import type { AnalysisMode, LightboxImage, SourceCitation } from "../lib/types";
 import { downloadMarkdown } from "../lib/utils";
 import {
-  BookOpenIcon,
   CheckIcon,
   ClockIcon,
   CodeIcon,
   CopyIcon,
   DownloadIcon,
   ExpandIcon,
+  ExternalLinkIcon,
+  GlobeIcon,
+  GridIcon,
+  ListIcon,
   MicroscopeIcon,
   PrinterIcon,
   ShieldAlertIcon,
@@ -41,7 +42,6 @@ function ModeIcon({ id }: { id: AnalysisMode }) {
   return <MicroscopeIcon size={13} />;
 }
 
-/** Recursively extract plain text from ReactMarkdown children for table pill detection */
 function nodeText(node: React.ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return String(node);
   if (Array.isArray(node)) return node.map(nodeText).join("");
@@ -54,39 +54,41 @@ function nodeText(node: React.ReactNode): string {
 function MediaFrame({
   image,
   onOpen,
+  tall = false,
 }: {
   image: LightboxImage;
   onOpen: (img: LightboxImage) => void;
+  tall?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   if (failed) return null;
 
   return (
-    <figure className="mt-4 group">
-      <button
-        type="button"
-        onClick={() => onOpen(image)}
-        className="relative block w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] cursor-zoom-in text-left"
-        title="Click to inspect image"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={image.url}
-          alt={image.alt}
-          className="w-full max-h-[280px] object-cover transition-transform duration-500 group-hover:scale-[1.015]"
-          loading="lazy"
-          onError={() => setFailed(true)}
-        />
-        <span className="absolute right-2.5 bottom-2.5 h-7 px-2 rounded-md bg-[var(--bg-surface)]/90 backdrop-blur-sm border border-[var(--border-subtle)] text-[var(--ink-primary)] font-mono text-[10px] inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity no-print">
-          <ExpandIcon size={11} />
-          <span>Expand</span>
-        </span>
-      </button>
-    </figure>
+    <button
+      type="button"
+      onClick={() => onOpen(image)}
+      className={`relative block w-full overflow-hidden border-[2.5px] border-[#111111] shadow-[4px_4px_0_#111] bg-[#f4eedc] cursor-zoom-in group text-left ${
+        tall ? "h-full min-h-[190px] max-h-[260px]" : "h-[168px]"
+      }`}
+      title="Expand visual"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={image.url}
+        alt={image.alt}
+        className="w-full h-full object-cover"
+        loading="lazy"
+        onError={() => setFailed(true)}
+      />
+      <span className="absolute right-2 bottom-2 h-6 px-2 bg-[#fde047] border-2 border-[#111111] shadow-[2px_2px_0_#111] font-mono text-[9.5px] font-extrabold text-[#111111] inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity no-print">
+        <ExpandIcon size={10} />
+        ZOOM
+      </span>
+    </button>
   );
 }
 
-function SectionMarkdown({
+function RichMarkdown({
   content,
   enhanceDirection = false,
 }: {
@@ -94,7 +96,7 @@ function SectionMarkdown({
   enhanceDirection?: boolean;
 }) {
   return (
-    <div className="dossier-prose">
+    <div className="nb-prose">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -106,9 +108,10 @@ function SectionMarkdown({
                 return (
                   <td>
                     <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full font-mono text-[10.5px] font-medium whitespace-nowrap ${badge.className}`}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase whitespace-nowrap ${badge.className}`}
                     >
-                      {badge.label}
+                      <span>{badge.symbol}</span>
+                      <span>{badge.label}</span>
                     </span>
                   </td>
                 );
@@ -129,103 +132,77 @@ function SectionMarkdown({
   );
 }
 
-function FindingBlock({
+function BentoFindingCard({
   section,
-  accentColor,
-  softColor,
-  borderColor,
+  accent,
+  isLead,
   onOpenImage,
 }: {
   section: DossierSection;
-  accentColor: string;
-  softColor: string;
-  borderColor: string;
+  accent: string;
+  isLead: boolean;
   onOpenImage: (img: LightboxImage) => void;
 }) {
-  if (section.kind === "snapshot") {
-    return (
-      <section
-        id={section.id}
-        className="scroll-mt-20 mt-7 pt-6 border-t border-[var(--border-subtle)] print-finding"
-      >
-        <div className="flex items-center gap-2 mb-3">
-          <TrendingUpIcon size={14} className="text-[var(--mode-market)]" />
-          <h3 className="font-mono text-[11px] uppercase tracking-[0.12em] font-semibold text-[var(--ink-primary)]">
-            {section.title}
-          </h3>
-        </div>
-        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/55 p-3 sm:p-4 overflow-x-auto">
-          <SectionMarkdown content={section.body} enhanceDirection />
-        </div>
-      </section>
-    );
-  }
+  const hasImg = section.images.length > 0;
 
-  if (section.kind === "takeaway") {
-    return (
-      <section
-        id={section.id}
-        className="scroll-mt-20 mt-7 rounded-lg p-4 sm:p-5 border print-finding"
-        style={{ backgroundColor: softColor, borderColor }}
+  return (
+    <div
+      className={`nb-card p-5 flex flex-col justify-between bg-white ${
+        isLead ? "md:col-span-2" : ""
+      }`}
+    >
+      <div
+        className={`flex flex-col gap-4 ${
+          isLead && hasImg ? "md:grid md:grid-cols-12 md:gap-5 md:items-start" : ""
+        }`}
       >
-        <div className="flex items-center gap-2 mb-2.5">
-          <SparklesIcon size={14} style={{ color: accentColor }} />
+        <div className={isLead && hasImg ? "md:col-span-7" : ""}>
+          <div className="flex items-center gap-2 mb-3">
+            <span
+              className="font-mono text-[11px] font-extrabold px-2 py-0.5 border-2 border-[#111111] shadow-[2px_2px_0_#111] text-[#111111] tabular-nums"
+              style={{ backgroundColor: accent }}
+            >
+              [{String(section.index).padStart(2, "0")}]
+            </span>
+            {isLead && (
+              <span className="font-mono text-[9.5px] font-extrabold uppercase px-2 py-0.5 bg-[#111111] text-[#fde047] -rotate-1">
+                ★ Lead Signal
+              </span>
+            )}
+          </div>
+
           <h3
-            className="font-mono text-[11px] uppercase tracking-[0.12em] font-semibold"
-            style={{ color: accentColor }}
+            className={`font-display font-bold tracking-[-0.025em] text-[#111111] leading-tight mb-2.5 ${
+              isLead ? "text-[22px] sm:text-[24px]" : "text-[17.5px]"
+            }`}
           >
             {section.title}
           </h3>
-        </div>
-        <SectionMarkdown content={section.body} />
-      </section>
-    );
-  }
 
-  return (
-    <section
-      id={section.id}
-      className="scroll-mt-20 py-5 border-b border-[var(--border-subtle)] last:border-b-0 print-finding"
-    >
-      <div className="flex items-start gap-3.5 sm:gap-4">
-        {/* Editorial Index Number */}
-        <span
-          className="font-mono text-[12px] font-semibold tabular-nums pt-1 w-7 shrink-0 select-none"
-          style={{ color: accentColor }}
-        >
-          {String(section.index).padStart(2, "0")}
-        </span>
-
-        <div className="flex-1 min-w-0">
-          <h3 className="font-serif text-[20px] sm:text-[22px] font-medium leading-[1.24] tracking-[-0.015em] text-[var(--ink-primary)] mb-2.5">
-            {section.title}
-          </h3>
-
-          <SectionMarkdown content={section.body} />
+          <RichMarkdown content={section.body} />
 
           {section.calloutLabel && section.calloutText && (
             <div
-              className="mt-3.5 pl-3.5 pr-3 py-2.5 rounded-r-md border-l-2 bg-[var(--bg-subtle)]/75"
-              style={{ borderLeftColor: accentColor }}
+              className="mt-4 p-3 border-2 border-[#111111] shadow-[3px_3px_0_#111]"
+              style={{ backgroundColor: isLead ? "#fde047" : "#f4eedc" }}
             >
-              <span
-                className="font-mono text-[9.5px] uppercase tracking-[0.1em] font-semibold block mb-1"
-                style={{ color: accentColor }}
-              >
+              <span className="font-mono text-[9.5px] font-extrabold uppercase tracking-[0.1em] px-1.5 py-0.5 bg-[#111111] text-white inline-block mb-1.5">
                 {section.calloutLabel}
               </span>
-              <p className="text-[13px] leading-relaxed text-[var(--ink-primary)]">
+              <p className="text-[13px] font-bold text-[#111111] leading-snug">
                 {section.calloutText.replace(/\*\*/g, "")}
               </p>
             </div>
           )}
-
-          {section.images.map((img) => (
-            <MediaFrame key={img.url} image={img} onOpen={onOpenImage} />
-          ))}
         </div>
+
+        {hasImg && (
+          <div className={isLead ? "md:col-span-5" : "mt-1"}>
+            <MediaFrame image={section.images[0]} onOpen={onOpenImage} tall={isLead} />
+          </div>
+        )}
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -234,6 +211,8 @@ export default function AssistantCard({
   content,
   analysisMode,
   isGuardrail,
+  sources,
+  extraImages,
   sourceQuery,
   isLatest,
 }: {
@@ -241,59 +220,65 @@ export default function AssistantCard({
   content: string;
   analysisMode?: AnalysisMode;
   isGuardrail?: boolean;
+  sources?: SourceCitation[];
+  extraImages?: string[];
   sourceQuery?: string;
   isLatest?: boolean;
 }) {
   const { showToast, setLightboxImage, sendMessage, loading } = useChatContext();
   const [copied, setCopied] = useState(false);
-  const [viewMode, setViewMode] = useState<"reader" | "raw">("reader");
+  const [view, setView] = useState<"bento" | "reader" | "raw">("bento");
 
   const parsed = useMemo(
-    () => parseDossier(content, id, analysisMode, isGuardrail),
-    [content, id, analysisMode, isGuardrail]
+    () => parseDossier(content, id, analysisMode, isGuardrail, extraImages),
+    [content, id, analysisMode, isGuardrail, extraImages]
   );
 
   const modeMeta = MODE_MAP[parsed.mode];
+  const findings = parsed.sections.filter((s) => s.kind === "finding");
+  const extras = parsed.sections.filter((s) => s.kind !== "finding");
 
   const handleCopy = () => {
     navigator.clipboard.writeText(content).then(() => {
       setCopied(true);
-      showToast("Markdown copied to clipboard");
+      showToast("COPIED MARKDOWN");
       setTimeout(() => setCopied(false), 1800);
     });
   };
 
   const handleExport = () => {
     const stamp = new Date().toISOString().slice(0, 10);
-    downloadMarkdown(content, `meridian-${parsed.mode}-${stamp}.md`);
-    showToast("Exported dossier as Markdown");
+    downloadMarkdown(content, `aether-${parsed.mode}-${stamp}.md`);
+    showToast("EXPORTED BRIEF");
   };
 
-  /* Guardrail Notice */
   if (parsed.kind === "guardrail") {
     return (
-      <div className="rounded-lg border border-[var(--mode-market-border)] bg-[var(--mode-market-soft)] p-4 animate-rise">
+      <div className="nb-card bg-[#fde047] p-4 animate-rise">
         <div className="flex items-start gap-3">
-          <ShieldAlertIcon size={18} className="text-[var(--mode-market)] mt-0.5 shrink-0" />
+          <span className="w-9 h-9 bg-[#111111] text-[#fde047] flex items-center justify-center shrink-0">
+            <ShieldAlertIcon size={18} />
+          </span>
           <div className="min-w-0">
-            <div className="font-mono text-[10px] uppercase tracking-[0.1em] font-semibold text-[var(--mode-market)] mb-1">
-              NeMo Guardrail Policy Notice
+            <div className="font-mono text-[10px] font-extrabold uppercase tracking-[0.12em] bg-[#111111] text-white inline-block px-2 py-0.5 mb-2">
+              Guardrail Blocked
             </div>
-            <SectionMarkdown content={content} />
+            <RichMarkdown content={content} />
           </div>
         </div>
       </div>
     );
   }
 
-  /* Error / Cancelled Notice */
   if (parsed.kind === "error") {
     return (
-      <div className="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-soft)] p-4 animate-rise">
+      <div className="nb-card bg-[#ff6b6b] p-4 animate-rise">
         <div className="flex items-start gap-3">
-          <ShieldAlertIcon size={18} className="text-[var(--danger)] mt-0.5 shrink-0" />
+          <span className="w-9 h-9 bg-[#111111] text-[#ff6b6b] flex items-center justify-center shrink-0">
+            <ShieldAlertIcon size={18} />
+          </span>
           <div className="min-w-0 flex-1">
-            <SectionMarkdown content={content} />
+            <RichMarkdown content={content} />
           </div>
         </div>
       </div>
@@ -304,152 +289,215 @@ export default function AssistantCard({
     isLatest && sourceQuery
       ? [
           {
-            label: "Exhaustive deep-dive",
+            label: "Deep-dive evidence",
             mode: "deep_research" as AnalysisMode,
             depth: "deep" as const,
-            query: `Go deeper on the technical evidence, primary sources, and key trade-offs for: ${sourceQuery}`,
+            color: "#60a5fa",
+            query: `Go deeper on primary research evidence, metrics, and trade-offs for: ${sourceQuery}`,
           },
           {
-            label: "Market impact check",
+            label: "Market impact",
             mode: "market_trends" as AnalysisMode,
             depth: "standard" as const,
-            query: `Analyze the market, investor, and competitive implications of: ${sourceQuery}`,
+            color: "#fde047",
+            query: `Analyze market trends, competitive winners, and investor impact of: ${sourceQuery}`,
           },
           {
-            label: "Last 24h pulse",
+            label: "Latest 24h updates",
             mode: "ai_news" as AnalysisMode,
             depth: "concise" as const,
-            query: `Latest breaking developments and news updates regarding: ${sourceQuery}`,
+            color: "#a3e635",
+            query: `Breaking developments in the last 24 hours about: ${sourceQuery}`,
           },
         ]
       : [];
 
   return (
-    <article className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-card overflow-hidden animate-rise print-dossier">
-      {/* Accent Top Rule */}
-      <div className="h-[2.5px] w-full" style={{ backgroundColor: modeMeta.colorVar }} />
-
-      {/* Dossier Masthead Bar */}
-      <div className="px-5 sm:px-7 py-4 border-b border-[var(--border-subtle)] flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <span
-              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border font-mono text-[10px] uppercase tracking-[0.08em] font-medium ${modeMeta.badgeClass}`}
-            >
-              <ModeIcon id={parsed.mode} />
-              {modeMeta.reportTitle}
-            </span>
-            <span className="inline-flex items-center gap-1 font-mono text-[10.5px] text-[var(--ink-faint)]">
-              <ClockIcon size={11} />
-              {parsed.readTimeMin} min read
-            </span>
-            <span className="hidden sm:inline font-mono text-[10.5px] text-[var(--ink-faint)]">
-              · {parsed.wordCount.toLocaleString()} words
-            </span>
-          </div>
-          <p className="text-[12px] text-[var(--ink-muted)]">{modeMeta.reportSubtitle}</p>
+    <article className="space-y-4 animate-rise">
+      {/* Header Bar */}
+      <div
+        className="nb-card px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3"
+        style={{ backgroundColor: modeMeta.hex }}
+      >
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#111111] text-white font-mono text-[10.5px] font-extrabold uppercase tracking-[0.08em]">
+            <ModeIcon id={parsed.mode} />
+            {modeMeta.reportTitle}
+          </span>
+          <span className="px-2 py-0.5 bg-white border-2 border-[#111111] font-mono text-[10px] font-extrabold text-[#111111]">
+            {findings.length || 1} SIGNALS
+          </span>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-white border-2 border-[#111111] font-mono text-[10px] font-extrabold text-[#111111]">
+            <ClockIcon size={10} />
+            {parsed.readTimeMin}M
+          </span>
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center gap-1 shrink-0 no-print">
-          <div className="inline-flex items-center p-0.5 rounded-md bg-[var(--bg-subtle)] border border-[var(--border-subtle)] mr-1">
-            <button
-              type="button"
-              onClick={() => setViewMode("reader")}
-              className={`h-6 px-2 rounded inline-flex items-center gap-1 font-mono text-[10px] transition-colors cursor-pointer ${
-                viewMode === "reader"
-                  ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_1px_rgba(0,0,0,0.06)]"
-                  : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-              }`}
-              title="Structured reader view"
-            >
-              <BookOpenIcon size={11} />
-              <span className="hidden sm:inline">Brief</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("raw")}
-              className={`h-6 px-2 rounded inline-flex items-center gap-1 font-mono text-[10px] transition-colors cursor-pointer ${
-                viewMode === "raw"
-                  ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_1px_rgba(0,0,0,0.06)]"
-                  : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-              }`}
-              title="Raw Markdown view"
-            >
-              <CodeIcon size={11} />
-              <span className="hidden sm:inline">MD</span>
-            </button>
-          </div>
+        {/* View Switcher + Actions */}
+        <div className="flex items-center gap-1.5 shrink-0 no-print">
+          {parsed.kind === "dossier" && (
+            <div className="inline-flex items-center gap-1 mr-1">
+              <button
+                type="button"
+                onClick={() => setView("bento")}
+                className={`nb-btn-sm h-7 px-2 inline-flex items-center gap-1 font-mono text-[10px] font-extrabold uppercase cursor-pointer ${
+                  view === "bento" ? "bg-[#111111] text-white" : "bg-white text-[#111111]"
+                }`}
+              >
+                <GridIcon size={11} />
+                <span className="hidden sm:inline">Bento</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("reader")}
+                className={`nb-btn-sm h-7 px-2 inline-flex items-center gap-1 font-mono text-[10px] font-extrabold uppercase cursor-pointer ${
+                  view === "reader" ? "bg-[#111111] text-white" : "bg-white text-[#111111]"
+                }`}
+              >
+                <ListIcon size={11} />
+                <span className="hidden sm:inline">List</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("raw")}
+                className={`nb-btn-sm h-7 px-2 inline-flex items-center gap-1 font-mono text-[10px] font-extrabold uppercase cursor-pointer ${
+                  view === "raw" ? "bg-[#111111] text-white" : "bg-white text-[#111111]"
+                }`}
+              >
+                <CodeIcon size={11} />
+                <span className="hidden sm:inline">MD</span>
+              </button>
+            </div>
+          )}
 
           <button
             type="button"
             onClick={handleCopy}
-            className="w-7 h-7 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors cursor-pointer"
+            className="nb-btn-sm w-7 h-7 bg-white text-[#111111] flex items-center justify-center cursor-pointer"
             title="Copy Markdown"
-            aria-label="Copy dossier markdown"
           >
-            {copied ? <CheckIcon size={13} className="text-[var(--mode-news)]" /> : <CopyIcon size={13} />}
+            {copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
           </button>
           <button
             type="button"
             onClick={handleExport}
-            className="w-7 h-7 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors cursor-pointer"
-            title="Download .md"
-            aria-label="Export dossier as markdown"
+            className="nb-btn-sm w-7 h-7 bg-white text-[#111111] flex items-center justify-center cursor-pointer"
+            title="Export .md"
           >
-            <DownloadIcon size={13} />
+            <DownloadIcon size={12} />
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="hidden sm:flex w-7 h-7 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors cursor-pointer"
-            title="Print / Save PDF"
-            aria-label="Print dossier"
+            className="nb-btn-sm hidden sm:flex w-7 h-7 bg-white text-[#111111] items-center justify-center cursor-pointer"
+            title="Print PDF"
           >
-            <PrinterIcon size={13} />
+            <PrinterIcon size={12} />
           </button>
         </div>
       </div>
 
+      {/* Sources Strip */}
+      {sources && sources.length > 0 && view !== "raw" && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin no-print">
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-[#111111] text-white font-mono text-[9.5px] font-extrabold uppercase shrink-0">
+            <GlobeIcon size={11} />
+            Sources
+          </span>
+          {sources.map((src, i) => (
+            <a
+              key={src.url}
+              href={src.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="nb-btn-sm inline-flex items-center gap-1.5 h-7 px-2.5 bg-white font-mono text-[10.5px] font-bold text-[#111111] hover:bg-[#fde047] shrink-0"
+              title={src.title}
+            >
+              <span>[{i + 1}]</span>
+              <span className="max-w-[140px] truncate">{src.domain}</span>
+              <ExternalLinkIcon size={10} />
+            </a>
+          ))}
+        </div>
+      )}
+
       {/* Body */}
-      <div className="px-5 sm:px-7 py-4 sm:py-5">
-        {viewMode === "raw" ? (
-          <pre className="rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-subtle)] p-4 overflow-x-auto font-mono text-[12px] leading-relaxed text-[var(--ink-secondary)] whitespace-pre-wrap break-words">
-            {content}
-          </pre>
-        ) : parsed.kind === "dossier" ? (
-          <div>
-            {parsed.intro && (
-              <div className="pb-4 mb-1 border-b border-[var(--border-subtle)]">
-                <SectionMarkdown content={parsed.intro} />
-              </div>
-            )}
-            {parsed.sections.map((section) => (
-              <FindingBlock
+      {view === "raw" ? (
+        <pre className="nb-card p-5 bg-[#111111] text-[#a3e635] font-mono text-[12px] leading-relaxed overflow-x-auto whitespace-pre-wrap break-words">
+          {content}
+        </pre>
+      ) : parsed.kind === "dossier" ? (
+        <div className="space-y-4">
+          {parsed.intro && (
+            <div className="nb-card p-4 bg-white">
+              <RichMarkdown content={parsed.intro} />
+            </div>
+          )}
+
+          <div
+            className={
+              view === "bento"
+                ? "grid grid-cols-1 md:grid-cols-2 gap-4"
+                : "flex flex-col gap-4"
+            }
+          >
+            {findings.map((section, idx) => (
+              <BentoFindingCard
                 key={section.id}
                 section={section}
-                accentColor={modeMeta.colorVar}
-                softColor={modeMeta.softVar}
-                borderColor={modeMeta.borderVar}
+                accent={modeMeta.hex}
+                isLead={view === "bento" && idx === 0 && findings.length >= 3}
                 onOpenImage={setLightboxImage}
               />
             ))}
           </div>
-        ) : (
-          <div>
-            <SectionMarkdown content={parsed.intro || content} enhanceDirection />
-            {parsed.images.map((img) => (
-              <MediaFrame key={img.url} image={img} onOpen={setLightboxImage} />
-            ))}
-          </div>
-        )}
-      </div>
 
-      {/* Follow-up Investigations Footer */}
+          {extras.map((section) =>
+            section.kind === "snapshot" ? (
+              <div key={section.id} className="nb-card overflow-hidden bg-white">
+                <div className="px-4 py-2.5 bg-[#fde047] border-b-[2.5px] border-[#111111] flex items-center gap-2">
+                  <TrendingUpIcon size={15} className="text-[#111111]" />
+                  <h3 className="font-display text-[15px] font-bold uppercase text-[#111111]">
+                    {section.title}
+                  </h3>
+                </div>
+                <div className="p-3 overflow-x-auto">
+                  <RichMarkdown content={section.body} enhanceDirection />
+                </div>
+              </div>
+            ) : (
+              <div
+                key={section.id}
+                className="nb-card p-5"
+                style={{ backgroundColor: "#c4b5fd" }}
+              >
+                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#111111] text-white font-mono text-[10px] font-extrabold uppercase mb-3">
+                  <SparklesIcon size={12} />
+                  {section.title}
+                </div>
+                <RichMarkdown content={section.body} />
+              </div>
+            )
+          )}
+        </div>
+      ) : (
+        <div className="nb-card p-5 sm:p-6 bg-white space-y-4">
+          <RichMarkdown content={parsed.intro || content} enhanceDirection />
+          {parsed.images.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              {parsed.images.slice(0, 4).map((img) => (
+                <MediaFrame key={img.url} image={img} onOpen={setLightboxImage} />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Branch Follow-up Stickers */}
       {followUps.length > 0 && !loading && (
-        <div className="px-5 sm:px-7 py-3.5 bg-[var(--bg-subtle)]/55 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-2 no-print">
-          <span className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-[var(--ink-faint)] mr-1">
-            Follow-up:
+        <div className="flex flex-wrap items-center gap-2 pt-1 no-print">
+          <span className="font-mono text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#111111]">
+            Branch →
           </span>
           {followUps.map((f) => (
             <button
@@ -462,7 +510,8 @@ export default function AssistantCard({
                   timeRange: f.mode === "ai_news" ? "day" : "week",
                 })
               }
-              className="h-7 px-2.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[11.5px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors cursor-pointer"
+              className="nb-btn-sm h-7 px-3 font-mono text-[10.5px] font-extrabold uppercase text-[#111111] cursor-pointer"
+              style={{ backgroundColor: f.color }}
             >
               {f.label}
             </button>
